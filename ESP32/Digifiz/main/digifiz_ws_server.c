@@ -17,6 +17,7 @@
 #include "nvs_wifi_connect.h"
 #include "protocol.h"
 #include "params.h"
+#include "adc.h"
 #ifdef DIGIFIZ_PARTITION_LAYOUT_8MB
 #include "oscilloscope.h"
 #endif
@@ -319,6 +320,15 @@ static esp_err_t set_param_post_handler(httpd_req_t *req)
     }
 
     uint8_t result = xparam_set_value(param, uval);
+
+    if (result == 1) {
+        // Sensor settings take effect now, not at the next key-on
+        updateADCSettings();
+        if ((void *)param == (void *)&digifiz_parameters.airThermistorB ||
+            (void *)param == (void *)&digifiz_parameters.ambThermistorDefRes ||
+            (void *)param == (void *)&digifiz_parameters.ambThermistorPullUpRes)
+            adcResetAmbient();
+    }
     cJSON_Delete(json);
 
     if (result == 1) {

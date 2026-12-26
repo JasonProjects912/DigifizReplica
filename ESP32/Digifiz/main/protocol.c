@@ -24,6 +24,7 @@ extern float averageRPM;
 char ws_data_send[MAX_SIZE];
 char tmp_buffer[12];  // uint8_t can be at most 3 digits + null terminator
 char cmd_buffer[128];
+static size_t cmd_pos = 0; // write position within the current command
 char cmd_buffer_par[64];
 char cmd_buffer_val[64];
 
@@ -1114,6 +1115,7 @@ void protocolParse(char* buf, uint8_t len)
         if (c_char == '\n')
         {
             //process and wait for new cmd
+            cmd_pos = 0; // the next command starts at the beginning of cmd_buffer
             memset(cmd_buffer_par,0,sizeof(cmd_buffer_par));
             memset(cmd_buffer_val,0,sizeof(cmd_buffer_val));
             uint8_t found_separator = 0;
@@ -1135,8 +1137,13 @@ void protocolParse(char* buf, uint8_t len)
             {
                 int parameter_p = 0;
                 long value_p = 0;
-                memcpy(cmd_buffer_par, cmd_buffer, separator_offset);
-                memcpy(cmd_buffer_val, cmd_buffer+separator_offset+1, strlen(cmd_buffer)-separator_offset-1);
+                // Bounded copies: name and value are each at most 63 characters
+                size_t par_len = separator_offset < sizeof(cmd_buffer_par) ? separator_offset : sizeof(cmd_buffer_par) - 1;
+                size_t val_len = strlen(cmd_buffer) - separator_offset - 1;
+                if (val_len >= sizeof(cmd_buffer_val))
+                    val_len = sizeof(cmd_buffer_val) - 1;
+                memcpy(cmd_buffer_par, cmd_buffer, par_len);
+                memcpy(cmd_buffer_val, cmd_buffer + separator_offset + 1, val_len);
                 //printf("cmd_buffer_par:%s\n",cmd_buffer_par);
                 //printf("cmd_buffer_val:%s\n",cmd_buffer_val);
                 if (strcmp(cmd_buffer_par,"help")==0)
@@ -1227,7 +1234,9 @@ void protocolParse(char* buf, uint8_t len)
         }
         else
         {
-            cmd_buffer[i]=c_char;
+            // Bounded write: long input is truncated instead of overflowing cmd_buffer
+            if (cmd_pos < sizeof(cmd_buffer) - 1)
+                cmd_buffer[cmd_pos++] = c_char;
         }
     }
     

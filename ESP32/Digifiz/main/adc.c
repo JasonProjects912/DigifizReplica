@@ -992,7 +992,8 @@ void processFirstAmbientTemperature() {
         {
             float temp1 = (log(R2/R1_Ambient)/airB);
             temp1 += 1/(BASE_TEMPERATURE+KELVIN_TO_CELSIUM);
-            airT = temp1;
+            if (temp1>0)
+                airT = 1.0f/temp1 - KELVIN_TO_CELSIUM; // temp1 is 1/T in kelvin
             printf("First after AMBT:%f", airT);
             faulty_status.air_faulty = 0;
         }
@@ -1056,6 +1057,12 @@ float getCoolantResistance(void) {
 
 float getOilResistance(void) {
     return calculateDividerResistance((float)adc_raw.oilTempRawADCVal, R2_Oil, Rseries_Oil);
+}
+
+// Restart the outside-temperature filter from the current sensor reading,
+// after its calibration settings change
+void adcResetAmbient(void) {
+    processFirstAmbientTemperature();
 }
 
 float getAmbientResistance(void) {
