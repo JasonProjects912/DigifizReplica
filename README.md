@@ -5,7 +5,7 @@
 
 This repository is [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica) with **Digifiz Remote** added: a phone control panel for the Digifiz Next cluster, and a firmware build that has it built in. The upstream history is kept exactly as it is, so any branch here can later be offered back to upstream as a pull request. Upstream's own README follows below, unchanged.
 
-- **Get the firmware:** [Releases](https://github.com/JasonProjects912/DigifizReplica/releases). The latest is 1.4.0, for the 4 MB and 8 MB layouts.
+- **Get the firmware:** [Releases](https://github.com/JasonProjects912/DigifizReplica/releases). The latest is 1.4.0, for the 4 MB and 8 MB layouts. The same files are on the [remote-release-files](https://github.com/JasonProjects912/DigifizReplica/tree/remote-release-files) branch.
 - **Install it from your phone:** [Install guide](Docs/DigifizRemote/install-firmware.md)
 - **Use the Remote:** [The easy guide](Docs/DigifizRemote/easy-guide.md). It also runs as a bookmark on stock firmware, set up from the [Digifiz Remote page](https://claude.ai/artifact/4yH6HSWNncNGQPLiSGTvd1).
 - **What changed:** [CHANGELOG.md](CHANGELOG.md) and [features](Docs/DigifizRemote/features-and-changelog.md)
@@ -19,6 +19,7 @@ Settings and the odometer carry over from stock firmware, and every new input, w
 | --- | --- | --- |
 | `main` | Upstream `main` at 254e421 (December 23, 2026) | 8 MB (1.0 is 4 MB) |
 | `remote-v1.0.24` | Upstream release v1.0.24 | 4 MB |
+| `remote-release-files` | No source: files only | Both: the verified files of every release, one folder per version |
 
 Each Remote version is one commit with a tag: `remote-v1.0`, `remote-v1.2.9`, `remote-v1.2.9-8mb`, `remote-v1.4.0` and `remote-v1.4.0-8mb`. A tag's diff against its upstream base is the release's `.patch` file. Upstream's own `v*` tags aren't copied here: pushing them would start upstream's release workflow 25 times.
 
@@ -32,6 +33,7 @@ Each Remote version is one commit with a tag: `remote-v1.0`, `remote-v1.2.9`, `r
 | [CHANGELOG.md](CHANGELOG.md) | Every Remote version |
 | `.github/workflows/build_remote.yml` | Checks that the firmware's copy of the Remote matches `Remote/` |
 | `.github/workflows/deploy_remote_releases.yml` | Builds a tagged version and publishes its release |
+| `.github/workflows/publish_remote_releases.yml` | Run once by hand: creates the tags and releases for 1.0, 1.2.9 and 1.4.0 from `remote-release-files` |
 
 The firmware changes themselves are in each tag's commit message and in the change log.
 
