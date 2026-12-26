@@ -1,0 +1,82 @@
+# Boost card, status v4, drive-log column, Max boost tile, live face boost page and overboost flash
+import json, urllib.request, urllib.parse, time
+from playwright.sync_api import sync_playwright
+B = 'http://127.0.0.1:8765'
+def L(): return json.load(urllib.request.urlopen(B + '/__log'))
+def fw(**q): return json.load(urllib.request.urlopen(B + '/__fw?' + '&'.join(f'{k}={v}' for k, v in q.items())))
+def st(**q): urllib.request.urlopen(B + '/__st?set=' + urllib.parse.quote(json.dumps(q)))
+def sp(n, v): urllib.request.urlopen(urllib.request.Request(B + '/set_param', data=json.dumps({'name': n, 'value': v}).encode(), headers={'Content-Type': 'application/json'}))
+def pv(n): return [p for p in json.load(urllib.request.urlopen(B + '/params?type=params'))['params'] if p['name'] == n][0]['value']
+D7 = {63: '0', 6: '1', 91: '2', 79: '3', 102: '4', 109: '5', 125: '6', 7: '7', 127: '8', 111: '9', 0: ' ', 64: '-', 124: 'b'}
+def digits(pg, face, tag):
+    f = pg.eval_on_selector_all(face + ' .d' + tag, 'e=>e.map(x=>x.getAttribute("fill")!=="#141618")')
+    return ''.join(D7.get(sum(1 << k for k in range(7) if f[i * 7 + k]), '?') for i in range(len(f) // 7))
+errs = []
+fw(mode='remote', layout=4, display='NEXT')
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2, accept_downloads=True); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
+    pg.goto(B + '/'); pg.wait_for_selector('#conn.on'); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_selector('#conn.on'); pg.wait_for_timeout(2000)
+    pg.locator('#bstCard').scroll_into_view_if_needed(); pg.wait_for_timeout(400)
+    print('card shown', pg.is_visible('#bstCard'), '| switch', pg.is_checked('#bstSw'), '| settings hidden', not pg.is_visible('#bstSet'), '|', pg.inner_text('#bstOff')[:60])
+    n0 = sum(1 for x in L()['log'] if 'remote_status' in x); pg.wait_for_timeout(2500)
+    print('  polls while off and on screen:', sum(1 for x in L()['log'] if 'remote_status' in x) - n0)
+    pg.click('#bstSw', force=True); pg.wait_for_timeout(2500)
+    print('on: Boost input =', pv('Boost input'), '| savebar', pg.inner_text('#saveTx'), '| cal fields', pg.input_value('#bstLo'), pg.input_value('#bstHi'), pg.input_value('#bstFs'))
+    tiles = lambda: [t.replace('\n', ' ') for t in pg.eval_on_selector_all('#bstTiles .tile', 'e=>e.map(x=>x.innerText)')]
+    print('  idle (bar, metric):', tiles())
+    n0 = sum(1 for x in L()['log'] if 'remote_status' in x); pg.wait_for_timeout(3000)
+    print('  polls per second on screen:', (sum(1 for x in L()['log'] if 'remote_status' in x) - n0) / 3)
+    sp('Miles option', 1); pg.click('[data-a=bstReset]'); pg.wait_for_timeout(600)
+    pg.reload(); pg.wait_for_selector('#conn.on'); pg.wait_for_timeout(1500)
+    pg.locator('#bstCard').scroll_into_view_if_needed(); st(boostPsi=8.0); pg.wait_for_timeout(2500)
+    print('8 psi (miles on):', tiles())
+    st(boostPsi=11.0); pg.wait_for_timeout(2200)
+    print('11 psi:', tiles(), '|', pg.inner_text('#bstNote'))
+    st(boostPsi=9.3); pg.wait_for_timeout(1500); st(boostPsi=11.2); pg.wait_for_timeout(1500)
+    print('  after dropping under 9.5 and back:', [t for t in tiles() if t.startswith('OVERBOOSTS') or t.lower().startswith('overboosts')])
+    # Sensor error: the pin drops to 0.1 V (gauge unplugged)
+    st(boostMv=100); pg.wait_for_timeout(2000)
+    print('unplugged:', tiles()[:2], '|', pg.inner_text('#bstNote')[:90])
+    st(boostMv=None)
+    # Zero: the sensor reads 0.36 V at rest
+    st(boostPsi=0, boostOff=60); pg.wait_for_timeout(2000); print('offset 60 mV at rest:', tiles()[:2])
+    pg.click('#bstCal summary'); pg.click('[data-a=bstZero]'); pg.wait_for_timeout(1500)
+    print('zero: lo', pv('Boost mV at 0 psi'), 'hi', pv('Boost mV at full scale'), '|', pg.inner_text('#bstCalRes')); pg.wait_for_timeout(1500); print('  after zero:', tiles()[:2])
+    st(boostOff=0); sp('Boost mV at 0 psi', 300); sp('Boost mV at full scale', 2700)
+    # Calibration and warning entry
+    pg.fill('#bstFs', '30'); pg.fill('#bstLo', '300'); pg.fill('#bstHi', '2700'); pg.click('[data-a=bstCalSet]'); pg.wait_for_timeout(1200)
+    print('cal 30 psi: full scale x10 =', pv('Boost full scale psi x10')); sp('Boost full scale psi x10', 150)
+    pg.fill('#bstWarn', '12.5'); pg.click('[data-a=bstWarnSet]'); pg.wait_for_timeout(1000); print('warning 12.5 psi ->', pv('Overboost psi x10'), '|', pg.inner_text('#bstWarnN')[:60])
+    pg.fill('#bstWarn', '0'); pg.click('[data-a=bstWarnSet]'); pg.wait_for_timeout(1000); print('warning 0 ->', pv('Overboost psi x10'), '|', pg.inner_text('#bstWarnN')[:40]); sp('Overboost psi x10', 100)
+    pg.fill('#bstLo', '900'); pg.fill('#bstHi', '950'); pg.click('[data-a=bstCalSet]'); pg.wait_for_timeout(500); print('bad cal refused:', pv('Boost mV at 0 psi') == 300, pg.inner_text('#toast')[:60])
+    pg.click('[data-a=bstAll]'); pg.wait_for_timeout(1200); print('reset all:', tiles()[2:6])
+    # Live view: boost page, Max boost tile, drive-log column, overboost flash
+    sp('MFA function state', 7); st(boostPsi=7.45)
+    pg.click('#liveSw', force=True); pg.wait_for_timeout(2000)
+    print('live mfa page 7 at 7.45 psi:', repr(digits(pg, '#lvFace', 'a')), '| dot lit', pg.get_attribute('#lvFace .pmd', 'fill') != '#141618', '| dot x', pg.get_attribute('#lvFace .pmd', 'cx'))
+    st(boostPsi=0.45); pg.wait_for_timeout(800); print('  0.45 psi:', repr(digits(pg, '#lvFace', 'a')))
+    st(boostPsi=12.34); sp('Overboost psi x10', 130); pg.wait_for_timeout(800); print('  12.34 psi:', repr(digits(pg, '#lvFace', 'a')))
+    sp('Miles option', 0); pg.reload(); pg.wait_for_selector('#conn.on'); pg.wait_for_timeout(1200); pg.click('#liveSw', force=True); pg.wait_for_timeout(1500)
+    print('  metric 12.34 psi:', repr(digits(pg, '#lvFace', 'a')), '(0.85 bar)')
+    st(boostMv=100); pg.wait_for_timeout(800); print('  no reading:', repr(digits(pg, '#lvFace', 'a'))); st(boostMv=None)
+    pk = [t.replace('\n', ' ') for t in pg.eval_on_selector_all('#pkTiles .tile', 'e=>e.map(x=>x.innerText)')]; print('peaks tiles:', pk)
+    sp('Overboost psi x10', 100); sp('MFA function state', 4); st(boostPsi=6); pg.wait_for_timeout(1200)
+    lit = lambda q, off: set(x for x in pg.eval_on_selector_all('#lvFace ' + q, 'e=>e.map(x=>x.getAttribute("fill"))') if x != off)
+    st(boostPsi=10.5); pg.wait_for_timeout(1500)
+    mc, tc = set(), set()
+    for i in range(16): mc.add(tuple(sorted(lit('.da', '#141618')))); tc.update(lit('.pb', '#151718')); pg.wait_for_timeout(90)
+    print('overboost (10.5 > 10.0): MFA', repr(digits(pg, '#lvFace', 'a')), '| MFA colours seen', mc, '| tach colours', tc)
+    st(boostPsi=6); pg.wait_for_timeout(1800)
+    print('  back to 6 psi: MFA', repr(digits(pg, '#lvFace', 'a')), 'page', pv('MFA function state'), '| MFA colours', lit('.da', '#141618'))
+    with pg.expect_download() as dl:
+        pg.click('[data-a=logGo]'); pg.wait_for_timeout(2500); pg.click('[data-a=logGo]')
+    csv = open(dl.value.path()).read().splitlines(); print('log:', csv[0], '|', csv[1])
+    pg.click('#bstCard #bstSw', force=True); pg.wait_for_timeout(800)
+    with pg.expect_download() as dl:
+        pg.click('[data-a=logGo]'); pg.wait_for_timeout(1500); pg.click('[data-a=logGo]')
+    print('log with boost off:', open(dl.value.path()).read().splitlines()[0])
+    print('  peaks tiles off:', pg.eval_on_selector_all('#pkTiles .tile', 'e=>e.length'))
+    pg.click('#liveSw', force=True)
+    b.close()
+print('errors', errs)
