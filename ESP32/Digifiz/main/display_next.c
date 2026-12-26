@@ -1,4 +1,7 @@
 #include "display_next.h"
+#include "boost.h"
+#include "wideband.h"
+#include "mfa.h"
 #ifdef DIGIFIZ_NEXT_DISPLAY
 #include "reg_inout.h"
 #include "esp_log.h"
@@ -706,6 +709,14 @@ void setFuel(uint8_t litres) {
     } 
 }
 
+// Display test: show a fuel number even if the sender is unplugged
+void setFuelTestValue(uint8_t litres) {
+    static const uint8_t number_fuel[10]={DIGIT_NUMBER_0, DIGIT_NUMBER_1, DIGIT_NUMBER_2, DIGIT_NUMBER_3, DIGIT_NUMBER_4,
+        DIGIT_NUMBER_5, DIGIT_NUMBER_6, DIGIT_NUMBER_7, DIGIT_NUMBER_8, DIGIT_NUMBER_9};
+    display.fuel_digit_1 = ((litres / 10) % 10) ? number_fuel[(litres / 10) % 10] : DIGIT_NUMBER_EMPTY;
+    display.fuel_digit_2 = number_fuel[litres % 10];
+}
+
 // Set the RPM data
 void setRPMData(uint16_t inp_d) {
     last_rpm_value = inp_d; // Thresholds use real RPM, before gauge clamping.
@@ -960,6 +971,10 @@ void setMFAType(uint8_t mfaType) {
         case 6:
             display.mfa_indicators = 0b1111111;
             break;
+        case MFA_STATE_BOOST:
+        case MFA_STATE_WIDEBAND:
+            display.mfa_indicators = 0; // no label for boost or wideband
+            break;
         default:
             break;
     }
@@ -992,7 +1007,7 @@ void displayMFAClock()
         }
         else
         {
-            display.clock_digit_1 = DIGIT_NUMBER_0;
+            display.clock_digit_1 = digifiz_parameters.option_clock_12h.value ? DIGIT_NUMBER_EMPTY : DIGIT_NUMBER_0; // 12-hour: 9:41, not 09:41
             display.clock_digit_2 = number_clock[(d_clock_hours / 1) % 10];
             display.clock_digit_3 = number_clock[(d_clock_minutes / 10) % 10];
             display.clock_digit_4 = number_clock[(d_clock_minutes / 1) % 10];
@@ -1130,6 +1145,51 @@ void displayMFAType(uint8_t mfaType) {
                 }
             }
             break;
+        case MFA_STATE_BOOST:
+            // "b7.45" psi (bar with Miles off); from 10 the b makes room: "12.34". Dashes = no reading.
+            // With "Boost page b" off the b is left out: " 7.45".
+            display.mfa_dots&=0b00;
+            if (!boostValid())
+            {
+                setFloatDot(false);
+                display.mfa_digit_1 = digifiz_parameters.boost_letter.value ? DIGIT_NUMBER_B : DIGIT_NUMBER_EMPTY;
+                display.mfa_digit_2 = DIGIT_NUMBER_MINUS;
+                display.mfa_digit_3 = DIGIT_NUMBER_MINUS;
+                display.mfa_digit_4 = DIGIT_NUMBER_MINUS;
+            }
+            else
+            {
+                float b = digifiz_parameters.option_miles.value ? boostPsi() : boostPsi() * 0.0689476f;
+                int16_t n = (int16_t)(b * 100.0f + 0.5f);
+                if (n > 9999) n = 9999;
+                setMFADisplayedNumber(n);
+                if (n < 1000 && digifiz_parameters.boost_letter.value) display.mfa_digit_1 = DIGIT_NUMBER_B;
+                setFloatDot(true);
+            }
+            break;
+        case MFA_STATE_WIDEBAND:
+            // AFR "14.70" with Miles on, lambda "L1.00" with Miles off. Dashes while the sensor warms up or reports an error.
+            display.mfa_dots&=0b00;
+            if (!wbValid())
+            {
+                setFloatDot(false);
+                display.mfa_digit_1 = digifiz_parameters.option_miles.value ? DIGIT_NUMBER_MINUS : DIGIT_NUMBER_L;
+                display.mfa_digit_2 = DIGIT_NUMBER_MINUS;
+                display.mfa_digit_3 = DIGIT_NUMBER_MINUS;
+                display.mfa_digit_4 = DIGIT_NUMBER_MINUS;
+            }
+            else
+            {
+                if (digifiz_parameters.option_miles.value)
+                    setMFADisplayedNumber((int16_t)(wbAfr() * 100.0f + 0.5f));
+                else
+                {
+                    setMFADisplayedNumber((int16_t)(wbAfr() / 14.7f * 100.0f + 0.5f));
+                    display.mfa_digit_1 = DIGIT_NUMBER_L;
+                }
+                setFloatDot(true);
+            }
+            break;
         case MFA_STATE_FUEL_PRESSURE:
             display.mfa_dots&=0b00;
             setMFADisplayedNumber((uint16_t)(getFuelPressure()*100.0f));
@@ -1227,6 +1287,11 @@ void applyCheckEngineAction(void)
 // Set the backlight status
 void setBacklight(bool onoff) {
     backlightOff = onoff ? 1 : 0;
+}
+
+// Logo (PHL/VDO) light on the faceplate, LED 15
+void setLogoLight(bool on) {
+    display.vdo_backlight = on ? 1 : 0;
 }
 
 // Set the service display data
@@ -1427,6 +1492,12 @@ static led_rgb_t render_block_color(uint16_t led, led_rgb_t base)
     if (digifiz_parameters.additionalSignals.value == 1)
         base = additional_signal_color(led, base);
     int block = block_color_section(led);
+    // Overboost or lean under boost: the MFA, on that page, flashes between its colour and the MFA warning colour
+    if (block == BLOCK_OIL && ((boostOver() && shown_mfa_type == MFA_STATE_BOOST) || (wbLean() && shown_mfa_type == MFA_STATE_WIDEBAND))) {
+        led_rgb_t w = { digifiz_parameters.oilAlertColor_r.value, digifiz_parameters.oilAlertColor_g.value, digifiz_parameters.oilAlertColor_b.value };
+        if (!(w.r | w.g | w.b)) w = (led_rgb_t){255, 0, 0};
+        return color_alert_phase ? w : base;
+    }
     if (block == BLOCK_SPEED && check_engine_active &&
         digifiz_parameters.checkEngineAction.value == CHECK_ENGINE_ACTION_SPEED_BLINK) {
         // Check-engine warnings take priority over the configurable speed alert.
@@ -1517,6 +1588,41 @@ void startupBootCheckFrame(void)
     ESP_ERROR_CHECK(led_strip_refresh(led_strip));
 }
 
+// The digits the cluster is lighting now, as segment masks (bit0 f ... bit5 a, bit6 g), for the Remote's live view:
+// speed 3, odometer 6, clock 4, clock colon, MFA 4, MFA dots, MFA labels, fuel 2, refuel sign
+void getDisplayDigits(uint8_t out[DISPLAY_DIGITS_COUNT])
+{
+    const uint8_t v[DISPLAY_DIGITS_COUNT] = { display.speed_digit_1, display.speed_digit_2, display.speed_digit_3,
+        display.mileage_digit_1, display.mileage_digit_2, display.mileage_digit_3, display.mileage_digit_4, display.mileage_digit_5, display.mileage_digit_6,
+        display.clock_digit_1, display.clock_digit_2, display.clock_digit_3, display.clock_digit_4, display.clock_dot,
+        display.mfa_digit_1, display.mfa_digit_2, display.mfa_digit_3, display.mfa_digit_4, display.mfa_dots, display.mfa_indicators,
+        display.fuel_digit_1, display.fuel_digit_2, display.fuel_low_ind };
+    memcpy(out, v, sizeof(v));
+}
+
+// Lamps as the cluster shows them, for the wiring check (bit order matches remote_status "lamp")
+uint16_t getLampStates(void)
+{
+    return (uint16_t)((display.left_turn_ind ? 1 : 0) | (display.right_turn_ind ? 2 : 0) | (display.brakes_ind ? 4 : 0) |
+        (display.oil_ind ? 8 : 0) | (display.foglight_ind1 ? 16 : 0) | (display.foglight_ind2 ? 32 : 0) |
+        (display.glassheat_ind ? 64 : 0) | (check_engine_active ? 128 : 0) | (display.mfa1_ind ? 256 : 0) | (display.mfa2_ind ? 512 : 0) |
+        (display.battery_ind ? 1024 : 0) | (display.farlight_ind ? 2048 : 0) | (display.lights_on_ind ? 4096 : 0));
+}
+
+// True while the coolant warning is on (used by the overheat beeper)
+bool coolantAlertActive(void)
+{
+    return color_alert_active[BLOCK_COOLANT];
+}
+
+// Light effects are a show for when the truck is parked: off as soon as the engine runs or it moves
+extern float averageRPM;
+extern float spd_m_speedometer;
+static bool lightShowAllowed(void)
+{
+    return averageRPM < 300.0f && spd_m_speedometer < 3.0f;
+}
+
 // Fire up the Digifiz system
 void fireDigifiz() {
     led_num = 0;
@@ -1524,6 +1630,8 @@ void fireDigifiz() {
 
     uint8_t *ptr = (uint8_t*)&display;
     effect_state.effect = digifiz_parameters.ledEffect_type.value;
+    if (effect_state.effect != LED_EFFECT_NONE && !lightShowAllowed())
+        effect_state.effect = LED_EFFECT_NONE;
     if (effect_state.effect != LED_EFFECT_NONE)
     {
         effect_state.hue = digifiz_parameters.ledEffect_hue.value;

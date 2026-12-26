@@ -14,6 +14,7 @@ extern "C" {
 
 #include "setup.h"
 #include "startup_boot_check.h"
+#include "remote_params.h"
 #include "speed_filter.h"
 #include "block_color_alert_params.h"
 
@@ -1047,6 +1048,15 @@ extern "C" {
         .p_info = "Minimum speed shown as non-zero",\
         .value = 5, \
         .max = 400, \
+    ) \
+    DIGIFIZ_REMOTE_PARAMS(PARAM) \
+    PARAM(  \
+        U8, \
+        option_remote_home, \
+        .p_name = "Remote as home page", \
+        .p_info = "1=Digifiz Remote opens at 192.168.4.1, 0=the original page does. Both stay at /remote and /classic",\
+        .value = 1, \
+        .max = 1, \
     ) \
     NEXT_BLOCK_COLOR_ALERT_PARAMS(PARAM) \
     PARAM( \

@@ -1,11 +1,14 @@
 #include "setup.h"
 #include "protocol.h"
+#include "boost.h"
+#include "wideband.h"
 #include "mfa.h"
 #include "adc.h"
 #include "esp_log.h"
 #include <string.h>
 #include "digifiz_time.h"
 #include "vehicle_data.h"
+#include "buzzer.h"
 #include "display_next.h"
 #include "reg_inout.h"
 #include "device_sleep.h"
@@ -15,12 +18,13 @@
 #include <ctype.h>
 #include <inttypes.h>
 #include <time.h>
+#include <math.h>
 
 uint32_t statusTime;
 
 extern float spd_m_speedometer;
 extern float averageRPM;
-#define MAX_SIZE 512
+#define MAX_SIZE 768 // room for remote_status v5 (up to about 500 characters)
 char ws_data_send[MAX_SIZE];
 char tmp_buffer[12];  // uint8_t can be at most 3 digits + null terminator
 char cmd_buffer[128];
@@ -274,6 +278,46 @@ static void printNTCResistances()
   printLnCString("FuelLevel:\n");
   printLnFloat(getFuelLevelResistance());
 }
+
+#ifdef DIGIFIZ_NEXT_DISPLAY
+// Everything Remote shows, in one reply: live readings, inputs, lamps, sensor faults and both MFA memories
+static float fin(float x) { return isfinite(x) ? x : -999.0f; }
+static void printRemoteStatus(void)
+{
+    char b[960];
+    const boost_stats_t *bs = boostStats();
+    const wb_stats_t *ws = wbStats();
+    uint8_t g[DISPLAY_DIGITS_COUNT];
+    getDisplayDigits(g);
+    DeviceSensorsFaulty f = getFaultyMask();
+    time_t now; struct tm tn;
+    time(&now); localtime_r(&now, &tn);
+    float map = digifiz_parameters.signalOptions_enable_consumption_sensor.value ? getIntakePressure() / 1000.0f : -1.0f;
+    snprintf(b, sizeof(b),
+        "{\"v\":7,\"rpm\":%.0f,\"spd\":%.1f,\"cool\":%.1f,\"oil\":%.1f,\"amb\":%.1f,\"fuel\":%u,"
+        "\"odo\":%lu,\"up\":%.2f,\"in\":%u,\"lamp\":%u,\"flt\":[%u,%u,%u,%u],"
+        "\"trip\":[[%lu,%.1f,%u,%.2f],[%lu,%.1f,%u,%.2f]],\"blk\":%u,\"map\":%.1f,\"econ\":%.2f,\"mfa\":%u,\"clk\":%u,"
+        "\"bst\":%.2f,\"bmv\":%u,\"bpk\":[%u,%u,%u,%u],\"bov\":%lu,\"bt\":%lu,\"bon\":%u,"
+        "\"wb\":%.2f,\"wbs\":%u,\"wbmv\":%u,\"wbk\":[%u,%u,%u],\"wbn\":%lu,\"wbl\":%u,\"ar\":%.0f,"
+        "\"sg\":[%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u]}\n",
+        fin(averageRPM), fin(spd_m_speedometer), fin(getCoolantTemperature()), fin(getOilTemperature()),
+        fin(getAmbientTemperature()), (unsigned)getLitresInTank(),
+        (unsigned long)digifiz_status.mileage, fin(digifiz_status.uptime),
+        (unsigned)(digifiz_reg_in.bytes[0] | (digifiz_reg_in.bytes[1] << 8)), (unsigned)getLampStates(),
+        (unsigned)f.coolant_faulty, (unsigned)f.oil_faulty, (unsigned)f.fuel_faulty, (unsigned)f.air_faulty,
+        (unsigned long)digifiz_status.daily_mileage[0], fin(digifiz_status.averageSpeed[0]), (unsigned)digifiz_status.duration[0], fin(digifiz_status.averageConsumption[0]),
+        (unsigned long)digifiz_status.daily_mileage[1], fin(digifiz_status.averageSpeed[1]), (unsigned)digifiz_status.duration[1], fin(digifiz_status.averageConsumption[1]),
+        (unsigned)digifiz_parameters.mfaBlock.value, fin(map), fin(getCurrentIntakeFuelConsumption()),
+        (unsigned)digifiz_parameters.mfaState.value, (unsigned)(tn.tm_hour * 60 + tn.tm_min),
+        boostValid() ? boostPsi() : -999.0f, (unsigned)boostMv(), (unsigned)bs->peak10, (unsigned)bs->peak_rpm, (unsigned)bs->all10, (unsigned)bs->all_rpm,
+        (unsigned long)bs->over_count, (unsigned long)bs->secs, (unsigned)boostOver(),
+        wbValid() ? wbAfr() : -999.0f, (unsigned)wbState(), (unsigned)wbMv(), (unsigned)ws->lean100, (unsigned)ws->lean_psi10, (unsigned)ws->lean_rpm,
+        (unsigned long)ws->lean_count, (unsigned)wbLean(), fin(getAmbientResistance()),
+        g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], g[9], g[10], g[11], g[12], g[13], g[14], g[15], g[16], g[17],
+        g[18], g[19], g[20], g[21], g[22]);
+    printLnCString(b);
+}
+#endif
 
 static void printStatusJSON()
 {
@@ -1133,6 +1177,12 @@ void protocolParse(char* buf, uint8_t len)
             {
                 printPowerBackupTime();
             }
+#ifdef DIGIFIZ_NEXT_DISPLAY
+            else if (!found_separator && strcmp(cmd_buffer,"remote_status")==0)
+            {
+                printRemoteStatus();
+            }
+#endif
             else if (found_separator)
             {
                 int parameter_p = 0;
@@ -1200,6 +1250,27 @@ void protocolParse(char* buf, uint8_t len)
                 {
                     printStatusJSON();
                 }
+#ifdef DIGIFIZ_NEXT_DISPLAY
+                else if (strcmp(cmd_buffer_par,"remote_status")==0)
+                {
+                    printRemoteStatus();
+                }
+                else if (strcmp(cmd_buffer_par,"wb_reset")==0)
+                {
+                    wbReset();
+                    printLnCString("wb_reset ok\n");
+                }
+                else if (strcmp(cmd_buffer_par,"boost_reset")==0)
+                {
+                    boostReset(atoi(cmd_buffer_val) == 1);
+                    printLnCString("boost_reset ok\n");
+                }
+                else if (strcmp(cmd_buffer_par,"beep_test")==0)
+                {
+                    buzzerTest(3000);
+                    printLnCString("beep_test ok\n");
+                }
+#endif
                 else
                 {
 

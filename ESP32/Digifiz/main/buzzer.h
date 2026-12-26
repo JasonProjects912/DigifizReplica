@@ -47,5 +47,9 @@ uint8_t getBuzzerEnabled();
  * @brief Toggle buzzer enabled/disabled setting.
  */
 void buzzerToggle();
+/**
+ * @brief Sound the buzzer for ms milliseconds as a test, even if it is switched off.
+ */
+void buzzerTest(uint32_t ms);
 
 #endif

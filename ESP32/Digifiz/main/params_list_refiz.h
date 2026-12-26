@@ -9,6 +9,7 @@
  
 #include "setup.h"
 #include "startup_boot_check.h"
+#include "remote_params.h"
 #include "speed_filter.h"
 
 #ifdef __cplusplus
@@ -1041,6 +1042,7 @@ extern "C" {
         .value = 5, \
         .max = 400, \
     ) \
+    DIGIFIZ_REMOTE_PARAMS(PARAM) \
     STARTUP_BOOT_CHECK_PARAMS(PARAM)
 
 

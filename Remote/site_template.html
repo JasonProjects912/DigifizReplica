@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digifiz Remote</title>
+<meta name="claude:search" content="An installer page for Digifiz Remote, a simpler phone control panel for the Digifiz Next instrument cluster. It shows a working demo against a simulated cluster, a button to copy the bookmarklet, step-by-step iPhone and Android setup, how to use it in the car, and troubleshooting for each message. Dark phone-style interface with orange accents next to plain instructions.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1113);--ink:light-dark(#14171a,#eef1f3);--mut:light-dark(#5b646b,#9aa3a9);--line:light-dark(#e3e6e8,#262b30);--acc:#ff7a00;--soft:light-dark(#fff3e8,#2a1c0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+code{font:600 .92em ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1120px;margin:0 auto;padding:28px 18px 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:44px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:20px}}
+h1{font-size:clamp(40px,7vw,56px);font-weight:800}
+h1 b{color:var(--acc)}
+.lede{font-size:19px;margin:12px 0 0;max-width:34em}
+.demo{position:sticky;top:18px}
+@media(max-width:860px){.demo{position:static;order:2}}
+.phone{border:10px solid #1b1e21;border-radius:42px;overflow:hidden;background:#0d0f10;box-shadow:0 20px 50px rgba(0,0,0,.22)}
+.phone iframe{display:block;width:100%;height:min(720px,78vh);border:0}
+.demo p{font-size:14px;color:var(--mut);margin:10px 4px 0;text-align:center}
+</style>
+<main class="wrap">
+<div>
+<h1>Digifiz <b>Remote</b></h1>
+<p class="lede">A bigger, simpler control panel for the Digifiz Next cluster, on your phone. It’s a bookmark: set it up once at home, then tap it while you’re on the cluster’s own page.</p>
+
+<style>
+.copy{margin:26px 0 0;padding:18px;border-radius:18px;background:var(--soft)}
+.copy button{font:700 18px Barlow,sans-serif;color:#1a0d00;background:var(--acc);border:0;border-radius:14px;min-height:54px;padding:0 22px;width:100%;cursor:pointer}
+.copy button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.copy textarea{display:block;width:100%;height:64px;margin:12px 0 0;font:12px/1.35 ui-monospace,Menlo,monospace;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none}
+.copy small{display:block;color:var(--mut);font-size:14px;margin-top:8px}
+.kicker{font:700 14px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:38px 0 0}
+</style>
+<p class="kicker">Set up once · about 2 minutes</p>
+<section class="copy" aria-labelledby="cp">
+<h2 id="cp" style="font-size:24px;margin-bottom:12px">Step 1: copy the code</h2>
+<button id="copyBtn" type="button">Copy bookmark code</button>
+<textarea id="code" readonly aria-label="Bookmark code">__BOOKMARKLET__</textarea>
+<small id="copyMsg">If the button doesn’t work, tap in the box, Select All, then Copy.</small>
+</section>
+
+<style>
+.steps h2{font-size:30px;margin:34px 0 12px}
+.steps h3{font:700 19px Barlow,sans-serif;margin:18px 0 4px}
+.steps ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:12px 0 12px 48px;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps li:before{content:counter(s);position:absolute;left:0;top:11px;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#1a0d00;font:800 18px/32px "Barlow Condensed",sans-serif;text-align:center}
+.steps b{font-weight:600}
+.steps small{display:block;color:var(--mut);font-size:15px;margin-top:3px}
+.note{margin:22px 0 0;padding:14px 16px;border-left:4px solid var(--acc);background:var(--soft);border-radius:0 12px 12px 0;font-size:16px}
+details.alt{margin:16px 0 0;border:1px solid var(--line);border-radius:14px;padding:0 16px}
+details.alt summary{cursor:pointer;font-weight:600;padding:14px 0;list-style-position:inside}
+details.alt[open]{padding-bottom:6px}
+.trouble{margin:0;padding:0}
+.trouble dt{font-weight:600;padding:14px 0 2px;border-top:1px solid var(--line)}
+.trouble dt:first-child{border-top:0}
+.trouble dd{margin:0 0 4px;color:var(--mut)}
+.dls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.dl{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--acc);color:#111;font-weight:600;text-decoration:none}
+.steps ul.feat{margin:0;padding:0;list-style:none}.steps ul.feat li{padding:10px 0 10px 26px;border-top:1px solid var(--line);position:relative}.steps ul.feat li:first-child{border-top:0}.steps ul.feat li:before{content:"";position:absolute;left:4px;top:20px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.msg{font-style:normal;background:var(--soft);border-radius:6px;padding:1px 6px}
+</style>
+<section class="steps">
+<h2>Step 2: make the bookmark</h2>
+<h3>iPhone (Safari)</h3>
+<ol>
+<li>Here in Safari, tap <b>Share</b>, then <b>Add Bookmark</b>.<small>On newer iPhones, Share is under the <b>•••</b> button.</small></li>
+<li>Name it <b>Digifiz Remote</b>, set the location to <b>Favorites</b>, and tap <b>Save</b>.<small>Favorites show up as soon as you tap the address bar, so it’s one tap away later.</small></li>
+<li>Open your bookmarks (the <b>book</b> icon, or <b>•••</b> › <b>Bookmarks</b>), go to <b>Favorites</b>, tap <b>Edit</b>, then tap <b>Digifiz Remote</b>.</li>
+<li>Tap the address under the name, clear it with the <b>ⓧ</b>, paste the code, and tap <b>Done</b>.<small>The address should now start with <code>javascript:</code></small></li>
+</ol>
+<details class="alt"><summary>Android (Chrome)</summary>
+<ol>
+<li>Tap <b>⋮</b>, then the <b>☆</b> star to bookmark this page.</li>
+<li>Tap <b>⋮</b> › <b>Bookmarks</b>, tap <b>⋮</b> next to the new bookmark, then <b>Edit</b>.</li>
+<li>Name it <b>Digifiz Remote</b>, replace the URL with the code you copied, and go back to save.</li>
+<li>To use it, type <b>Digifiz</b> in the address bar and tap the bookmark in the suggestions. Chrome only runs it from there, not from the bookmarks list.</li>
+</ol>
+<p class="note" style="margin-bottom:12px">Tested on iPhone. Android Chrome runs bookmarks like this the same way, but hasn’t been tried in a car yet.</p>
+</details>
+
+<p class="kicker">Every time · in the car</p>
+<h2 style="margin-top:8px">Step 3: use it</h2>
+<ol>
+<li><b>Ignition on.</b></li>
+<li>In <b>Settings › Wi-Fi</b>, join the cluster’s network, usually <code>Digifiz_AP</code> (some units use <code>PHOL-LABS2</code>). <b>Turn mobile data off.</b><small>Password: none, the manual’s default <code>87654321</code>, or one you set. “No Internet Connection” under the network name is normal.</small></li>
+<li>In Safari, tap the address bar and tap <b>Digifiz Remote</b>.<small>If you’re not on the cluster’s page yet, it offers to open <code>192.168.4.1</code> for you. Tap <b>OK</b>.</small><small>Safari calls the cluster’s page <b>Not Secure</b>. That’s expected: it’s plain http on the cluster’s own hotspot, and a private address like 192.168.4.1 can’t get a certificate. If a full-page warning comes up first, tap through it. Turning off <b>Settings › Apps › Safari › Not Secure Connection Warning</b> also removes it, but for every website. A Wi-Fi password on the cluster is what keeps the connection private.</small></li>
+<li>On the cluster’s page, wait for the green <b>Connected</b> dot, then tap <b>Digifiz Remote</b> again.<small>Tapped it too early? It waits and opens by itself once the page connects.</small></li>
+<li>Make your changes, then tap <b>Save to cluster</b> at the bottom.<small>Nothing is permanent until you save. First time? Run <b>Back up settings</b> before you change anything.</small></li>
+</ol>
+
+<h2>If something goes wrong</h2>
+<dl class="trouble">
+<dt><span class="msg">Digifiz Remote only works on your cluster’s own page</span></dt>
+<dd>You tapped it on another page. Make sure you’re on the cluster’s Wi-Fi, then tap OK to open 192.168.4.1.</dd>
+<dt><span class="msg">Waiting for the cluster to connect…</span></dt>
+<dd>Nothing to do. The remote opens by itself as soon as the page connects.</dd>
+<dt><span class="msg">The cluster page didn’t connect</span></dt>
+<dd>Check the ignition is on, you’re on the cluster’s Wi-Fi and mobile data is off. Reload the page, wait for the green dot, and tap the bookmark again.</dd>
+<dt>Safari can’t open 192.168.4.1</dt>
+<dd>The phone isn’t on the cluster’s Wi-Fi, or it switched to mobile data. Rejoin the network and turn mobile data off.</dd>
+<dt>Nothing happens when you tap the bookmark</dt>
+<dd>Edit the bookmark: its address must start with <code>javascript:</code>. If not, paste the code again. Also check JavaScript is on in Safari’s settings, under Advanced.</dd>
+<dt>The remote shows <span class="msg">Offline · tap</span></dt>
+<dd>Tap it to reconnect. Still offline? Check the Wi-Fi, reload the page, and tap the bookmark again.</dd>
+</dl>
+<p class="note"><b>Updating to a new version?</b> Copy the code again, edit the bookmark, and replace its address. For Wi-Fi settings and segment colors, use <b>Open the original page</b> at the bottom of the remote.</p>
+
+<h2>What it does</h2>
+<ul class="feat">
+<li><b>MFA</b> next page, reset and memory 1/2, without wiring buttons.</li>
+<li><b>Clock</b> set to your phone’s time in one tap.</li>
+<li><b>Odometer</b> read back as the real number and set with a confirm step, plus trip reset.</li>
+<li><b>Speedo and tach calibration</b>: enter what the cluster shows and the true value, and it works out the new number.</li>
+<li><b>Rev-limit setup</b>: enter your limiter (7,200 rpm, the usual VW cut, is filled in) and one switch sets the tach’s red zone 600 rpm before it and a shift flash 200 rpm before it, in that order.</li>
+<li><b>Colour themes</b>: Classic, Green, Amber, Red, Blue or White in one tap, with the top light strip following along. <b>Green &amp; red</b> gives a green tach with red numbers, to sit next to a green-and-red aftermarket gauge.</li>
+<li><b>Live view</b>: with Live readings on, a drawing of your cluster shows what it shows now: tach, speed, coolant bar, fuel, odometer, clock, MFA and the warning lamps, at 2, 5 or 10 updates a second. With the Remote firmware it draws the very digits the cluster is lighting. The drawings on the Colour theme and Style builder cards follow your cluster too, every couple of seconds; drag a slider or tap Sweep to try other values.</li>
+<li><b>Style builder</b>: pick a colour for each part (tach, coolant bar, speed, clock and odometer, MFA, fuel, labels, logo), or split the tach and the coolant bar into green, yellow and red zones, check it on a drawing of the cluster face with its curved tach (drag the sliders or tap Sweep), then apply it. Tach zones start from your rev limiter; coolant zones keep a warmed-up engine (about 90 °C / 194 °F) in the middle of the bar, turn yellow above where the fans hold it and red at the coolant warning.</li>
+<li><b>Boost</b> (optional, off unless you turn it on): with the Remote firmware, a boost gauge’s analog output wired through a two-resistor divider gives live boost, a peak with the rpm it happened at, an all-time peak, an overboost count and time in boost, all kept on the cluster. Adds a boost page to the MFA, a boost column to the drive log, and an overboost warning that switches the MFA to boost and flashes it. The b in front of the boost reading can be turned off.</li>
+<li><b>Wideband</b> (optional, off unless you turn it on): with the Remote firmware, a gaugeless wideband controller’s analog output, wired through the same kind of divider, shows the mixture on an MFA page (AFR with Miles on, lambda with Miles off). With boost on too, a lean-under-boost warning switches the MFA to the wideband page and flashes it, and the cluster keeps the leanest reading under boost.</li>
+<li><b>Outside temperature</b>: pick the sensor your car has (MK1/MK2, MK3, or MK4 and later), then calibrate it to a thermometer. The firmware starts out set for the MK1/MK2 sensor, so a later one reads far too cold until you change it. A second calibration at a different temperature also sets the sensor’s curve. With the Remote firmware the card shows the sensor’s resistance live and a change shows on the cluster at once.</li>
+<li><b>Command line</b> for sending the cluster its own text commands, with buttons for the read-only ones.</li>
+<li><b>Live readings</b> with a clear “no signal” when a sender is open or shorted, <b>peaks</b> for each drive, and a <b>drive log</b> you can save as a spreadsheet.</li>
+<li><b>Fuel log</b>: log fill-ups for real MPG and range left in the tank, plus <b>service reminders</b> by mileage and a <b>speed warning</b>.</li>
+<li><b>Beeper</b> switch (low oil pressure), an optional overheat beep and a test button, and the clock kept in sync with your phone.</li>
+<li>With the Remote firmware: a <b>wiring check</b> that lights each switch and lamp as you flip it, a <b>display test</b>, a <b>trip computer</b> for both MFA memories, and a <b>parked light show</b> that turns itself off when the engine runs.</li>
+<li><b>Warning colour</b> that stays visible on any theme: Auto switches to yellow when a number is already red, or choose red, yellow, white or a blink.</li>
+<li><b>Top light strip</b> on, off or dimmed, without touching the display backlight.</li>
+<li><b>Coolant and oil temp warnings</b>: the temp bar or the MFA oil reading turns red and flashes above a temperature you pick, each with a 5-second test.</li>
+<li><b>Low fuel color</b>: the fuel number turns red below a level you pick.</li>
+<li><b>Gear flash</b>: learns your gears on a short drive, then flashes the gear number after each shift.</li>
+<li><b>Backup and restore</b>: save every setting and the odometer to a file on your phone, and put them back in a few taps.</li>
+<li><b>Firmware install</b>: checks a firmware file against your cluster (cluster type, chip, layout, size), tells you if you picked the wrong file from a release zip, saves a backup, then installs it with a progress bar.</li>
+<li><b>Units, brightness, tank size (liters or gallons), Wi-Fi auto off</b>, live readings, and every other setting with search.</li>
+</ul>
+
+<h2 id="fw">Optional: Remote firmware</h2>
+<p>Remote firmware builds Digifiz Remote into the cluster, so 192.168.4.1 opens it directly with no bookmark. It adds a <b>12-hour clock</b>, a <b>logo light switch</b>, the wiring check, trip computer and parked light show, engine-size and calibration settings for the economy estimate, an optional overheat beep, and an automatic fallback to the previous firmware if a new one won’t start. Settings and the odometer carry over, and the original page stays at 192.168.4.1/classic.</p>
+<p class="note"><b>Digifiz Next only.</b> Remote and the Remote firmware both refuse a file built for a different cluster type, such as the ReFIZ. <b>Status:</b> tested on a real Digifiz Next (4 MB layout) as well as a simulated cluster. Read the <a href="https://claude.ai/artifact/FVwm2HhwLNDVVZPW9NmytQ" target="_blank" rel="noopener">step-by-step guide</a> before you install.</p>
+<ol>
+<li><b>Find your layout.</b> On the original page’s About tab, or in the remote’s Firmware card: <b>4 MB</b> or <b>8 MB</b>.</li>
+<li><b>Save the file for your layout to your phone</b> before you go to the car: <code>digifiz-next-remote-1.4.0-4mb.bin</code> or <code>digifiz-next-remote-1.4.0-8mb.bin</code>.<small>This page can’t host the files, so get them from whoever shared this page with you.</small></li>
+<li><b>In the car</b>, open the remote, go to <b>Firmware</b>, tap <b>Choose firmware file</b>, then <b>Save backup</b> and <b>Install</b>.</li>
+</ol>
+<details class="alt"><summary>Going back, source and recovery</summary>
+<p>The 4 MB file is the v1.0.24 release plus the Remote changes. The 8 MB layout isn’t in a release yet, so its file is built on the newer development code (commit 254e421).</p>
+<p>To go back, install the original firmware the same way: <code>digifiz-next-v1.0.24-4mb.bin</code> (v1.0.24, built from its release source) or <code>digifiz-next-original-254e421-8mb.bin</code>. Files from the <a href="https://github.com/Sgw32/DigifizReplica/releases" target="_blank" rel="noopener">DigifizReplica releases</a> work too.</p>
+<p>Source changes: <code>digifiz-remote-1.4.0-v1.0.24.patch</code> and <code>digifiz-remote-1.4.0-254e421.patch</code>. Wired recovery uses <code>blank-otadata.bin</code>. Check files against <code>SHA256SUMS.txt</code>.</p>
+</details>
+<p class="note">Unofficial and not affiliated with PHOL-LABS. Built from their published open-source firmware. The remote and the Remote firmware are tested on a Digifiz Next. It only sends the commands the stock portal itself sends, and the stock portal is always one tap away. Use it at your own risk.</p>
+</section>
+</div>
+
+<aside class="demo" aria-label="Demo">
+<div class="phone"><iframe src="demo.html" title="Digifiz Remote demo" loading="lazy"></iframe></div>
+<p>Live demo with a simulated cluster. Nothing here talks to a real car.</p>
+</aside>
+</main>
+<script>
+{
+  const btn = document.getElementById('copyBtn'), ta = document.getElementById('code'), msg = document.getElementById('copyMsg');
+  const done = ok => { btn.textContent = ok ? 'Copied ✓' : 'Copy failed: use the box below'; setTimeout(() => btn.textContent = 'Copy bookmark code', 2500); };
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(ta.value); done(true); }
+    catch (e) { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} done(ok); }
+  });
+  ta.addEventListener('focus', () => { ta.select(); ta.setSelectionRange(0, ta.value.length); });
+}
+</script>
+</body>
+</html>

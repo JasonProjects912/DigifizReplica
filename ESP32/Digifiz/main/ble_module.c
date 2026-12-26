@@ -1,3 +1,5 @@
+#include "sdkconfig.h"
+#if CONFIG_BT_ENABLED // Remote builds turn Bluetooth off: it took 138 KB and nothing used it
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
@@ -266,3 +268,12 @@ void ble_module_update_values(float rpm, float speed) {
     char2_value = (uint32_t)speed;
     char3_value = (uint8_t)gear_estimator_get_current_gear();
 }
+#else /* Bluetooth off: the rest of the firmware still calls these, so they do nothing */
+#include "ble_module.h"
+void ble_module_init(void) {}
+uint32_t ble_module_get_char1_value(void) { return 0; }
+uint32_t ble_module_get_char2_value(void) { return 0; }
+void ble_module_set_char1_value(uint32_t value) { (void)value; }
+void ble_module_set_char2_value(uint32_t value) { (void)value; }
+void ble_module_update_values(float rpm, float speed) { (void)rpm; (void)speed; }
+#endif /* CONFIG_BT_ENABLED */

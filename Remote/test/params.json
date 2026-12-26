@@ -1,0 +1,1744 @@
+{
+ "params": [
+  {
+   "name": "MFA Option Enable",
+   "value": 1.0,
+   "info": "Enable MFA steering columns switch",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "87c72826"
+  },
+  {
+   "name": "Miles option",
+   "value": 0.0,
+   "info": "Enable Miles option",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "21b9c149"
+  },
+  {
+   "name": "Gallons option",
+   "value": 0.0,
+   "info": "Enable Gallons option",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "a85e9227"
+  },
+  {
+   "name": "Fahreheit option",
+   "value": 0.0,
+   "info": "Enable Fahrenheit degress option",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "8e35c272"
+  },
+  {
+   "name": "MPG option",
+   "value": 0.0,
+   "info": "Display fuel consumption in miles per gallon instead of liters per 100 km",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "e607146c"
+  },
+  {
+   "name": "Kelvin option",
+   "value": 0.0,
+   "info": "Enable Kelvin degrees option",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "9f6d05db"
+  },
+  {
+   "name": "",
+   "value": 0.0,
+   "info": "",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "00000000"
+  },
+  {
+   "name": "Linear fuel calculation",
+   "value": 0.0,
+   "info": "Calculate the fuel level by simple linear formula",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "c041fa93"
+  },
+  {
+   "name": "Test mode",
+   "value": 0.0,
+   "info": "Enable testmode",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "0e33b6aa"
+  },
+  {
+   "name": "Invert 0.3 bar input",
+   "value": 0.0,
+   "info": "Invert the 0.3 bar oil pressure input (1 is treated as 0 and 0 as 1)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "86f20cb7"
+  },
+  {
+   "name": "Invert 1.8 bar input",
+   "value": 0.0,
+   "info": "Invert the 1.8 bar oil pressure input (1 is treated as 0 and 0 as 1)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "83a2253e"
+  },
+  {
+   "name": "Enable 1.8 bar input",
+   "value": 1.0,
+   "info": "Check high oil pressure input above RPM threshold; disable to suppress its warning and buzzer",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "3a2e9fed"
+  },
+  {
+   "name": "Redline segments",
+   "value": 8.0,
+   "info": "Redline segments number",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 31.0,
+   "step": 1,
+   "id": "16d30c9b"
+  },
+  {
+   "name": "Diesel option",
+   "value": 0.0,
+   "info": "Diesel-style RPM gauge",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "830e1412"
+  },
+  {
+   "name": "7k option",
+   "value": 0.0,
+   "info": "7k-style RPM gauge",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "2fdb7d74"
+  },
+  {
+   "name": "Red segments count",
+   "value": 0.0,
+   "info": "Temperature red segments count",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 3.0,
+   "step": 1,
+   "id": "2c96bfe4"
+  },
+  {
+   "name": "Indicate temp. sensor",
+   "value": 0.0,
+   "info": "Display that sensor is connected by indicating 1 segment",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "046ee052"
+  },
+  {
+   "name": "Lower atten. enable",
+   "value": 0.0,
+   "info": "Enable lower attenuator for Oil channel",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "08bd71ca"
+  },
+  {
+   "name": "Temp. alarm function",
+   "value": 0.0,
+   "info": "Blink the temperature gauge if alarm",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "f32c9e50"
+  },
+  {
+   "name": "Check engine action",
+   "value": 0.0,
+   "info": "0 = no action",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 2.0,
+   "step": 1,
+   "id": "00aba549"
+  },
+  {
+   "name": "Other blink",
+   "value": 0.0,
+   "info": "Use alternative separate blinker inputs",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "2ee60355"
+  },
+  {
+   "name": "Firmware blinkers",
+   "value": 0.0,
+   "info": "Blink turn indicators in firmware (0.5s period)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "69f9c774"
+  },
+  {
+   "name": "Touch sensor option",
+   "value": 0.0,
+   "info": "Enable wireless touch sensor",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "e74bc613"
+  },
+  {
+   "name": "Invert light signal input",
+   "value": 0.0,
+   "info": "Invert behaviour of brightness adjustment",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "f0f00567"
+  },
+  {
+   "name": "Consumption sensor option",
+   "value": 0.0,
+   "info": "Enable external consumption MAF sensor",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "eb90b5e2"
+  },
+  {
+   "name": "Indicator filter cycles",
+   "value": 0.0,
+   "info": "Cycles required to confirm general indicator changes",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "f7abdd40"
+  },
+  {
+   "name": "Turn signal filter cycles",
+   "value": 0.0,
+   "info": "Cycles required to confirm turn indicator changes",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "9bb2322f"
+  },
+  {
+   "name": "RPM Quadratic coefficient",
+   "value": 0.0,
+   "info": "Quadratic term coefficient for RPM calibration (div 100000)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "85a07fc2"
+  },
+  {
+   "name": "RPM Coefficient",
+   "value": 3000,
+   "info": "Coefficient for RPM calibration",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "9f6772c2"
+  },
+  {
+   "name": "Speed coefficient",
+   "value": 100.0,
+   "info": "Coefficient for speed calibration",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "c2e5febb"
+  },
+  {
+   "name": "Coolant thermistor beta",
+   "value": 0,
+   "info": "Beta-coefficient for coolant temperature equation",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "a0dfd869"
+  },
+  {
+   "name": "Oil thermistor beta",
+   "value": 0,
+   "info": "Beta-coefficient for oil temperature equation",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "af839f50"
+  },
+  {
+   "name": "Air thermistor beta",
+   "value": 3600,
+   "info": "Beta-coefficient for outdoor temperature equation",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "32d274cf"
+  },
+  {
+   "name": "Fuel tank min. resistance",
+   "value": 35.0,
+   "info": "Minimum resistance of fuel sensor",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "6a6324cf"
+  },
+  {
+   "name": "Fuel tank max. resistance",
+   "value": 265.0,
+   "info": "Maximum resistance of fuel sensor",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "048ee725"
+  },
+  {
+   "name": "Coolant LPF coeff.",
+   "value": 2.0,
+   "info": "Filter coefficient for coolant temperature",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "7d0ebb6f"
+  },
+  {
+   "name": "Oil LPF coeff.",
+   "value": 2.0,
+   "info": "Filter coefficient for oil temperature",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "57b17d1b"
+  },
+  {
+   "name": "Air LPF coeff.",
+   "value": 2.0,
+   "info": "Filter coefficient for outdoor temperature",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "248c8545"
+  },
+  {
+   "name": "Tank LPF coeff.",
+   "value": 2.0,
+   "info": "Filter coefficient for fuel level",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "42a13fd9"
+  },
+  {
+   "name": "Maximum RPM",
+   "value": 8000.0,
+   "info": "Maximum RPM [8000",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "fe19b55a"
+  },
+  {
+   "name": "Min. coolant temp.",
+   "value": 60.0,
+   "info": "Minimum coolant temperature(1 segment)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "abe36609"
+  },
+  {
+   "name": "Max. coolant temp.",
+   "value": 120.0,
+   "info": "Minimum coolant temperature(max segments)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "b8d50b0b"
+  },
+  {
+   "name": "N/a",
+   "value": 65535.0,
+   "info": "Not used",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "69c66ea1"
+  },
+  {
+   "name": "Auto brightness",
+   "value": 1.0,
+   "info": "Enable auto brightness calculation",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "cd44adab"
+  },
+  {
+   "name": "Brightness level",
+   "value": 25,
+   "info": "Manual brightness level.",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 70.0,
+   "step": 1,
+   "id": "fe041996"
+  },
+  {
+   "name": "Light signal min",
+   "value": 300.0,
+   "info": "ADC value for minimum brightness",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "b27a608d"
+  },
+  {
+   "name": "Light signal max",
+   "value": 800.0,
+   "info": "ADC value for maximum brightness",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "18d2385d"
+  },
+  {
+   "name": "Brightness min",
+   "value": 6.0,
+   "info": "Minimum auto brightness level",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "37de324b"
+  },
+  {
+   "name": "Brightness max",
+   "value": 25.0,
+   "info": "Maximum auto brightness level",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "e228e247"
+  },
+  {
+   "name": "Brightness speed",
+   "value": 10.0,
+   "info": "Regulation speed (percent)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 100.0,
+   "step": 1,
+   "id": "23c23dfe"
+  },
+  {
+   "name": "KL58b signal min",
+   "value": 300.0,
+   "info": "ADC value for minimum KL58b brightness trim",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "f52162d3"
+  },
+  {
+   "name": "KL58b signal max",
+   "value": 800.0,
+   "info": "ADC value for maximum KL58b brightness trim",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "5eadb0fc"
+  },
+  {
+   "name": "Fuel tank capacity",
+   "value": 63,
+   "info": "Fuel tank capacity in liters",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "1b747550"
+  },
+  {
+   "name": "Low fuel threshold (L)",
+   "value": 10.0,
+   "info": "Fuel level in liters that triggers refuel indicator",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "fec68d8e"
+  },
+  {
+   "name": "Critical fuel threshold (L)",
+   "value": 5.0,
+   "info": "Fuel level in liters that triggers refuel blinking",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "5750a817"
+  },
+  {
+   "name": "Low fuel threshold (gal)",
+   "value": 3.0,
+   "info": "Fuel level in gallons that triggers refuel indicator",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "65dd0036"
+  },
+  {
+   "name": "Critical fuel threshold (gal)",
+   "value": 2.0,
+   "info": "Fuel level in gallons that triggers refuel blinking",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "0502f53a"
+  },
+  {
+   "name": "MFA sensor type",
+   "value": 0.0,
+   "info": "0=consumption",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 5.0,
+   "step": 1,
+   "id": "84820f78"
+  },
+  {
+   "name": "MFA clock sensor type",
+   "value": 0.0,
+   "info": "0=clock",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 5.0,
+   "step": 1,
+   "id": "76779ff4"
+  },
+  {
+   "name": "Barometer V low",
+   "value": 0.25,
+   "info": "Low voltage calibration point for barometer",
+   "type": "float",
+   "min": 0.0,
+   "max": 3.3,
+   "step": 0.01,
+   "id": "af0a2f8f"
+  },
+  {
+   "name": "Barometer V high",
+   "value": 2.25,
+   "info": "High voltage calibration point for barometer",
+   "type": "float",
+   "min": 0.0,
+   "max": 3.3,
+   "step": 0.01,
+   "id": "2df4a975"
+  },
+  {
+   "name": "Barometer low",
+   "value": 0.0,
+   "info": "Pressure at low voltage point",
+   "type": "float",
+   "min": -20.0,
+   "max": 20.0,
+   "step": 0.01,
+   "id": "c1328703"
+  },
+  {
+   "name": "Barometer high",
+   "value": 8.0,
+   "info": "Pressure at high voltage point",
+   "type": "float",
+   "min": -20.0,
+   "max": 20.0,
+   "step": 0.01,
+   "id": "2bb3b2bf"
+  },
+  {
+   "name": "Fuel pressure V low",
+   "value": 0.0,
+   "info": "Low voltage calibration point for fuel pressure",
+   "type": "float",
+   "min": 0.0,
+   "max": 3.3,
+   "step": 0.01,
+   "id": "8f9981ec"
+  },
+  {
+   "name": "Fuel pressure V high",
+   "value": 3.3,
+   "info": "High voltage calibration point for fuel pressure",
+   "type": "float",
+   "min": 0.0,
+   "max": 3.3,
+   "step": 0.01,
+   "id": "4ab1868c"
+  },
+  {
+   "name": "Fuel pressure low",
+   "value": 0.0,
+   "info": "Pressure at low voltage point",
+   "type": "float",
+   "min": -20.0,
+   "max": 20.0,
+   "step": 0.01,
+   "id": "d9ef034e"
+  },
+  {
+   "name": "Fuel pressure high",
+   "value": 10.0,
+   "info": "Pressure at high voltage point",
+   "type": "float",
+   "min": -20.0,
+   "max": 20.0,
+   "step": 0.01,
+   "id": "c50b4770"
+  },
+  {
+   "name": "Intake pressure V low",
+   "value": 0.0,
+   "info": "Low voltage calibration point for intake pressure",
+   "type": "float",
+   "min": 0.0,
+   "max": 3.3,
+   "step": 0.01,
+   "id": "b4648e5f"
+  },
+  {
+   "name": "Intake pressure V high",
+   "value": 3.3,
+   "info": "High voltage calibration point for intake pressure",
+   "type": "float",
+   "min": 0.0,
+   "max": 3.3,
+   "step": 0.01,
+   "id": "051d8d19"
+  },
+  {
+   "name": "Intake pressure low",
+   "value": 84749.0,
+   "info": "Pressure at low voltage point",
+   "type": "float",
+   "min": -20000.0,
+   "max": 250000.0,
+   "step": 0.01,
+   "id": "ce8e6a2e"
+  },
+  {
+   "name": "Intake pressure high",
+   "value": 18247.4,
+   "info": "Pressure at high voltage point",
+   "type": "float",
+   "min": -20000.0,
+   "max": 250000.0,
+   "step": 0.01,
+   "id": "e08f548d"
+  },
+  {
+   "name": "Lambda V low",
+   "value": 0.0,
+   "info": "Low voltage calibration point for wideband lambda",
+   "type": "float",
+   "min": 0.0,
+   "max": 3.3,
+   "step": 0.01,
+   "id": "365a63f6"
+  },
+  {
+   "name": "Lambda V high",
+   "value": 4.5,
+   "info": "High voltage calibration point for wideband lambda",
+   "type": "float",
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.01,
+   "id": "3591ea60"
+  },
+  {
+   "name": "Lambda AFR low",
+   "value": 10.0,
+   "info": "AFR at low voltage point",
+   "type": "float",
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.01,
+   "id": "ffa5dd13"
+  },
+  {
+   "name": "Lambda AFR high",
+   "value": 20.0,
+   "info": "AFR at high voltage point",
+   "type": "float",
+   "min": 0.0,
+   "max": 40.0,
+   "step": 0.01,
+   "id": "fdf70d7c"
+  },
+  {
+   "name": "MFA function state",
+   "value": 0,
+   "info": "Selected MFA function",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "15d8dcf8"
+  },
+  {
+   "name": "Buzzer option",
+   "value": 1.0,
+   "info": "Enable or disable embedded buzzer",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "1da50586"
+  },
+  {
+   "name": "MFA Block ind.",
+   "value": 0,
+   "info": "Selected MFA memory block",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "b8ea7885"
+  },
+  {
+   "name": "Blinking dot",
+   "value": 0,
+   "info": "Display blinking dot",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "96a6808d"
+  },
+  {
+   "name": "Bkclt power",
+   "value": 1.0,
+   "info": "Enable backlight power",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "72217e7f"
+  },
+  {
+   "name": "Speed color mode",
+   "value": 0.0,
+   "info": "BLOCK_COLOR_MODE_INFO",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 2.0,
+   "step": 1,
+   "id": "9d183392"
+  },
+  {
+   "name": "Speed alert threshold",
+   "value": 120.0,
+   "info": "Speed value that enables alert color",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 400.0,
+   "step": 1,
+   "id": "051bb08e"
+  },
+  {
+   "name": "Speed alert R",
+   "value": 255.0,
+   "info": "Speed alert color red component",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "8548069e"
+  },
+  {
+   "name": "Speed alert G",
+   "value": 0.0,
+   "info": "Speed alert color green component",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "aab64c81"
+  },
+  {
+   "name": "Speed alert B",
+   "value": 0.0,
+   "info": "Speed alert color blue component",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "fc88dded"
+  },
+  {
+   "name": "Main R color",
+   "value": 180.0,
+   "info": "Main theme Red color component",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "656da572"
+  },
+  {
+   "name": "Main G color",
+   "value": 240.0,
+   "info": "Main theme Green color component",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "5c58dddb"
+  },
+  {
+   "name": "Main B color",
+   "value": 6.0,
+   "info": "Main theme Blue color component",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "290884e9"
+  },
+  {
+   "name": "Back R color",
+   "value": 180.0,
+   "info": "Main theme backlight Red color component",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "5bfecdd1"
+  },
+  {
+   "name": "Back G color",
+   "value": 240.0,
+   "info": "Main theme backlight Green color component",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "fa40e3e5"
+  },
+  {
+   "name": "Back B color",
+   "value": 6.0,
+   "info": "Main theme backlight Blue color component",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "0d50eab1"
+  },
+  {
+   "name": "LED effect",
+   "value": 0.0,
+   "info": "LED effect type",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "6209bb93"
+  },
+  {
+   "name": "Effect hue",
+   "value": 0.0,
+   "info": "Base hue value",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "ff76fbfa"
+  },
+  {
+   "name": "Effect saturation",
+   "value": 255.0,
+   "info": "Base saturation",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "b9546e89"
+  },
+  {
+   "name": "Effect value",
+   "value": 30.0,
+   "info": "Base brightness",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "8434ecd0"
+  },
+  {
+   "name": "Coolant default resistance",
+   "value": 0,
+   "info": "Default coolant sensor resistance on 25 C degrees",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "44401e9d"
+  },
+  {
+   "name": "Oil default resistance",
+   "value": 0,
+   "info": "Default oil temperature sensor resistance on 25 C degrees",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "fa2ebbfe"
+  },
+  {
+   "name": "Air default resistance",
+   "value": 500,
+   "info": "Default outdoor temperature sensor resistance on 25 C degrees",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "1530d688"
+  },
+  {
+   "name": "RPM LPF coeff.",
+   "value": 70.0,
+   "info": "LPF coefficient for RPM calculation",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "d2b03476"
+  },
+  {
+   "name": "RPM LPF coeff. fall",
+   "value": 200.0,
+   "info": "LPF coefficient used when RPM decreases",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "2c975c3f"
+  },
+  {
+   "name": "LPF coefficient for speed calculation",
+   "value": 0,
+   "info": "Speed LPF: 0=default",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "040aed82"
+  },
+  {
+   "name": "Speed display update divider",
+   "value": 16.0,
+   "info": "Number of 32 Hz main-loop cycles between displayed speed updates",
+   "type": "uint16_t",
+   "min": 1.0,
+   "max": 320.0,
+   "step": 1,
+   "id": "b5462910"
+  },
+  {
+   "name": "Coolant pull-up",
+   "value": 220.0,
+   "info": "Pull-up resistance for coolant temperature sensor",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "bc353e99"
+  },
+  {
+   "name": "Oil pull-up",
+   "value": 220.0,
+   "info": "Pull-up resistance for oil temperature sensor",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "a1c93192"
+  },
+  {
+   "name": "Oil series",
+   "value": 0.0,
+   "info": "Series resistance between oil sensor and ground",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "2df0d96d"
+  },
+  {
+   "name": "Amb. air pull-up",
+   "value": 3300.0,
+   "info": "Pull-up resistance for ambient temperature sensor",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "72051a0f"
+  },
+  {
+   "name": "Custom scheme",
+   "value": 0.0,
+   "info": "Enable custom display scheme",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "f3a224e4"
+  },
+  {
+   "name": "WiFi Auto Off",
+   "value": 0.0,
+   "info": "Turn off WiFi after 1 minute of ignition ON",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "f00e3cb8"
+  },
+  {
+   "name": "RPM algorithm",
+   "value": 0.0,
+   "info": "RPM algorithm (reboot): 0 = legacy",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 3.0,
+   "step": 1,
+   "id": "fb69a74c"
+  },
+  {
+   "name": "RPM sanity check",
+   "value": 3000.0,
+   "info": "Maximum valid RPM value used as sanity threshold",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "6002b276"
+  },
+  {
+   "name": "RPM debounce ticks",
+   "value": 50.0,
+   "info": "Debounce threshold in timer ticks for RPM edge filtering",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "342f003d"
+  },
+  {
+   "name": "RPM min low us",
+   "value": 100.0,
+   "info": "Minimum low pulse width in microseconds for glitch-filtered RPM input",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "b835e70d"
+  },
+  {
+   "name": "RPM min high us",
+   "value": 100.0,
+   "info": "Minimum high pulse width in microseconds for glitch-filtered RPM input",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 65535,
+   "step": 1,
+   "id": "347233f7"
+  },
+  {
+   "name": "Rear gear coefficient",
+   "value": 9999999.0,
+   "info": "Proportion between speed and gear. Def. NA",
+   "type": "uint32_t",
+   "min": 0,
+   "max": 4294967295,
+   "step": 1,
+   "id": "2ffa0f3e"
+  },
+  {
+   "name": "1-st gear coefficient",
+   "value": 1000.0,
+   "info": "Proportion between speed and gear. Def. 020",
+   "type": "uint32_t",
+   "min": 0,
+   "max": 4294967295,
+   "step": 1,
+   "id": "b24c74bb"
+  },
+  {
+   "name": "2-nd gear coefficient",
+   "value": 2000.0,
+   "info": "Proportion between speed and gear. Def. 020",
+   "type": "uint32_t",
+   "min": 0,
+   "max": 4294967295,
+   "step": 1,
+   "id": "b7f6ddcc"
+  },
+  {
+   "name": "3-rd gear coefficient",
+   "value": 3000.0,
+   "info": "Proportion between speed and gear. Def. 020",
+   "type": "uint32_t",
+   "min": 0,
+   "max": 4294967295,
+   "step": 1,
+   "id": "bcbb9cad"
+  },
+  {
+   "name": "4-th gear coefficient",
+   "value": 4000.0,
+   "info": "Proportion between speed and gear. Def. 020",
+   "type": "uint32_t",
+   "min": 0,
+   "max": 4294967295,
+   "step": 1,
+   "id": "a007745d"
+  },
+  {
+   "name": "5-th gear coefficient",
+   "value": 5000.0,
+   "info": "Proportion between speed and gear. Def. 020",
+   "type": "uint32_t",
+   "min": 0,
+   "max": 4294967295,
+   "step": 1,
+   "id": "4567e911"
+  },
+  {
+   "name": "6-th gear coefficient",
+   "value": 10000.0,
+   "info": "Proportion between speed and gear. Def. no gear",
+   "type": "uint32_t",
+   "min": 0,
+   "max": 4294967295,
+   "step": 1,
+   "id": "4bee8d92"
+  },
+  {
+   "name": "Speed source mode",
+   "value": 0.0,
+   "info": "0 = speed input",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 2.0,
+   "step": 1,
+   "id": "d3e7a608"
+  },
+  {
+   "name": "Gear change indicator",
+   "value": 0.0,
+   "info": "Blink gear on speedometer when gear changes",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "848b5c37"
+  },
+  {
+   "name": "Gear indicator in refuel",
+   "value": 0.0,
+   "info": "Show gear indicator in refuel segment instead of speed display",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "6e8d2a13"
+  },
+  {
+   "name": "Blink refuel indicator",
+   "value": 0.0,
+   "info": "Blink refuel (R) indicator when fuel is low",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "8b0fa41a"
+  },
+  {
+   "name": "Speedometer measurement period in ms",
+   "value": 1000.0,
+   "info": "Measurement period for PCNT. Updates after reboot.",
+   "type": "uint32_t",
+   "min": 250.0,
+   "max": 2000.0,
+   "step": 1,
+   "id": "890f05ca"
+  },
+  {
+   "name": "Speedometer measurement window in ms",
+   "value": 1000.0,
+   "info": "Rolling PCNT measurement window. Updates after reboot.",
+   "type": "uint32_t",
+   "min": 250.0,
+   "max": 2000.0,
+   "step": 1,
+   "id": "615ff5d0"
+  },
+  {
+   "name": "Stable Speed input",
+   "value": 0.0,
+   "info": "Electronic speed input (50 us pulse qualification",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "d6838c8a"
+  },
+  {
+   "name": "Filtered Speed input",
+   "value": 1.0,
+   "info": "8-period median speed filter (disable stable",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "4f88a6cf"
+  },
+  {
+   "name": "Minimum speed threshold",
+   "value": 5.0,
+   "info": "Minimum speed shown as non-zero",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 400.0,
+   "step": 1,
+   "id": "61a9eefd"
+  },
+  {
+   "name": "Additional signals",
+   "value": 0.0,
+   "info": "0=standard MFA",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1.0,
+   "step": 1,
+   "id": "91b521a4"
+  },
+  {
+   "name": "RPM color mode",
+   "value": 0,
+   "info": "0=no change, 1=constant color, 2=blinking",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 2,
+   "step": 1,
+   "id": "54ca9e05"
+  },
+  {
+   "name": "RPM alert threshold",
+   "value": 6000,
+   "info": "RPM",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 20000,
+   "step": 1,
+   "id": "d887b434"
+  },
+  {
+   "name": "RPM alert hysteresis",
+   "value": 200,
+   "info": "RPM recovery band",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 20000,
+   "step": 1,
+   "id": "7e76304b"
+  },
+  {
+   "name": "RPM alert R",
+   "value": 255,
+   "info": "Red (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "a0db36d7"
+  },
+  {
+   "name": "RPM alert G",
+   "value": 0,
+   "info": "Green (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "d1cbe86c"
+  },
+  {
+   "name": "RPM alert B",
+   "value": 0,
+   "info": "Blue (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "58fbb194"
+  },
+  {
+   "name": "Color alert blink period ms",
+   "value": 1000,
+   "info": "Blink period for color alerts",
+   "type": "uint16_t",
+   "min": 100,
+   "max": 10000,
+   "step": 1,
+   "id": "6a181349"
+  },
+  {
+   "name": "Speed alert hysteresis",
+   "value": 5,
+   "info": "Displayed speed units recovery band",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 400,
+   "step": 1,
+   "id": "230d9d61"
+  },
+  {
+   "name": "Fuel color mode",
+   "value": 0,
+   "info": "0=no change, 1=constant color, 2=blinking",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 2,
+   "step": 1,
+   "id": "b727da19"
+  },
+  {
+   "name": "Fuel alert threshold",
+   "value": 10,
+   "info": "Liters (independent of gallons option)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 99,
+   "step": 1,
+   "id": "0ac51d9c"
+  },
+  {
+   "name": "Fuel alert hysteresis",
+   "value": 2,
+   "info": "Liters (independent of gallons option) recovery band",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 99,
+   "step": 1,
+   "id": "0e1b0740"
+  },
+  {
+   "name": "Fuel alert R",
+   "value": 255,
+   "info": "Red (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "3dc0e422"
+  },
+  {
+   "name": "Fuel alert G",
+   "value": 0,
+   "info": "Green (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "ec21a8a0"
+  },
+  {
+   "name": "Fuel alert B",
+   "value": 0,
+   "info": "Blue (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "87f9e53b"
+  },
+  {
+   "name": "Coolant color mode",
+   "value": 0,
+   "info": "0=no change, 1=constant color, 2=blinking",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 2,
+   "step": 1,
+   "id": "e268c153"
+  },
+  {
+   "name": "Coolant alert threshold",
+   "value": 110,
+   "info": "Degrees Celsius",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 200,
+   "step": 1,
+   "id": "5039b40c"
+  },
+  {
+   "name": "Coolant alert hysteresis",
+   "value": 5,
+   "info": "Degrees Celsius recovery band",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 200,
+   "step": 1,
+   "id": "423fc6a7"
+  },
+  {
+   "name": "Coolant alert R",
+   "value": 255,
+   "info": "Red (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "b1857265"
+  },
+  {
+   "name": "Coolant alert G",
+   "value": 0,
+   "info": "Green (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "78b58a31"
+  },
+  {
+   "name": "Coolant alert B",
+   "value": 0,
+   "info": "Blue (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "2d991045"
+  },
+  {
+   "name": "Oil MFA color mode",
+   "value": 0,
+   "info": "0=no change, 1=constant color, 2=blinking",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 2,
+   "step": 1,
+   "id": "1e92ef9c"
+  },
+  {
+   "name": "Oil MFA alert threshold",
+   "value": 130,
+   "info": "Degrees Celsius",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 200,
+   "step": 1,
+   "id": "f68f23b3"
+  },
+  {
+   "name": "Oil MFA alert hysteresis",
+   "value": 5,
+   "info": "Degrees Celsius recovery band",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 200,
+   "step": 1,
+   "id": "9f4be9be"
+  },
+  {
+   "name": "Oil MFA alert R",
+   "value": 255,
+   "info": "Red (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "8d0b1240"
+  },
+  {
+   "name": "Oil MFA alert G",
+   "value": 0,
+   "info": "Green (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "ef822327"
+  },
+  {
+   "name": "Oil MFA alert B",
+   "value": 0,
+   "info": "Blue (0-255)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "id": "7492e2eb"
+  },
+  {
+   "name": "12-hour clock",
+   "value": 0,
+   "info": "Show the clock as 1:00-12:59 instead of 0:00-23:59",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "id": "542117fd"
+  },
+  {
+   "name": "Logo light",
+   "value": 1,
+   "info": "Light the logo (PHL/VDO) on the faceplate",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "id": "7d3d8823"
+  },
+  {
+   "name": "Overheat beeper",
+   "value": 0,
+   "info": "Also beep while the coolant warning is on (needs the beeper on)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "id": "26947452"
+  },
+  {
+   "name": "Engine size cc",
+   "value": 1600,
+   "info": "Engine displacement used by the economy estimate",
+   "type": "uint16_t",
+   "min": 500,
+   "max": 8000,
+   "step": 1,
+   "id": "c2b08bfb"
+  },
+  {
+   "name": "Economy calibration %",
+   "value": 100,
+   "info": "Scales the economy estimate; set it from real fill-ups",
+   "type": "uint8_t",
+   "min": 50,
+   "max": 200,
+   "step": 1,
+   "id": "c1dcdccc"
+  },
+  {
+   "name": "Boost input",
+   "value": 0,
+   "info": "0=off, 1=ADC Exp. pin 2 (OUT+), 2=ADC Exp. pin 4 (OUT-). Needs a divider so the pin stays under 3.3 V",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 2,
+   "step": 1,
+   "id": "65cba2fd"
+  },
+  {
+   "name": "Boost mV at 0 psi",
+   "value": 300,
+   "info": "Pin voltage at 0 psi, mV (an AEM 0.5 V through a 10k/15k divider is 300)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 3300,
+   "step": 1,
+   "id": "de1541a0"
+  },
+  {
+   "name": "Boost mV at full scale",
+   "value": 2700,
+   "info": "Pin voltage at the full-scale pressure, mV (an AEM 4.5 V through a 10k/15k divider is 2700)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 3300,
+   "step": 1,
+   "id": "a4856d91"
+  },
+  {
+   "name": "Boost full scale psi x10",
+   "value": 150,
+   "info": "Pressure at the full-scale voltage, psi x10 (150 = 15.0 psi)",
+   "type": "uint16_t",
+   "min": 10,
+   "max": 1000,
+   "step": 1,
+   "id": "680287ae"
+  },
+  {
+   "name": "Overboost psi x10",
+   "value": 100,
+   "info": "Above this the MFA shows boost and flashes in the MFA warning colour, psi x10 (0 = off)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 1000,
+   "step": 1,
+   "id": "f5cedad7"
+  },
+  {
+   "name": "Boost page b",
+   "value": 1,
+   "info": "1 = the MFA boost page starts with a b (b7.45), 0 = no letter (7.45)",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "id": "1b613a7e"
+  },
+  {
+   "name": "Wideband input",
+   "value": 0,
+   "info": "0=off, 1=ADC Exp. pin 2 (OUT+), 2=ADC Exp. pin 4 (OUT-). Needs a divider so the pin stays under 3.3 V",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 2,
+   "step": 1,
+   "id": "2df8fe08"
+  },
+  {
+   "name": "Wideband mV at low end",
+   "value": 300,
+   "info": "Pin voltage at the low-end AFR, mV (an AEM 0.5 V through a 10k/15k divider is 300)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 3300,
+   "step": 1,
+   "id": "9ecea349"
+  },
+  {
+   "name": "Wideband mV at high end",
+   "value": 2700,
+   "info": "Pin voltage at the high-end AFR, mV (an AEM 4.5 V through a 10k/15k divider is 2700)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 3300,
+   "step": 1,
+   "id": "41fcf8ec"
+  },
+  {
+   "name": "Wideband AFR at low end x100",
+   "value": 850,
+   "info": "Gasoline AFR at the low-end voltage, x100 (AEM: 850 = 8.50)",
+   "type": "uint16_t",
+   "min": 500,
+   "max": 3000,
+   "step": 1,
+   "id": "0c6d51f4"
+  },
+  {
+   "name": "Wideband AFR at high end x100",
+   "value": 1800,
+   "info": "Gasoline AFR at the high-end voltage, x100 (AEM: 1800 = 18.00)",
+   "type": "uint16_t",
+   "min": 500,
+   "max": 3000,
+   "step": 1,
+   "id": "54737c3c"
+  },
+  {
+   "name": "Lean warning AFR x100",
+   "value": 0,
+   "info": "Warn when leaner than this AFR x100 under boost for half a second (0 = off)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 3000,
+   "step": 1,
+   "id": "fa4050dd"
+  },
+  {
+   "name": "Lean warning above boost psi x10",
+   "value": 30,
+   "info": "The lean warning and the leanest reading count above this boost, psi x10 (1.0 psi at least)",
+   "type": "uint16_t",
+   "min": 0,
+   "max": 1000,
+   "step": 1,
+   "id": "67a4e9ee"
+  }
+ ]
+}
