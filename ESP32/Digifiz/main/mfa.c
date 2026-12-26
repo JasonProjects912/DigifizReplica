@@ -1,4 +1,6 @@
 #include "mfa.h"
+#include "boost.h"
+#include "wideband.h"
 #include "esp_log.h"
 #include "millis.h"
 #include "reg_inout.h"
@@ -205,6 +207,14 @@ void pressMFAMode() {
     if (digifiz_parameters.mfaState.value>6) // 0 1 2 3 4 5 6
         digifiz_parameters.mfaState.value = 0;
 #else
+#ifdef DIGIFIZ_NEXT_DISPLAY
+    // Optional pages after outside temperature: boost while the boost input is on, then wideband while it is on
+    if (digifiz_parameters.mfaState.value == MFA_STATE_AIR_TEMP + 1)
+        digifiz_parameters.mfaState.value = boostEnabled() ? MFA_STATE_BOOST : wbEnabled() ? MFA_STATE_WIDEBAND : 0;
+    else if (digifiz_parameters.mfaState.value == MFA_STATE_BOOST + 1)
+        digifiz_parameters.mfaState.value = wbEnabled() ? MFA_STATE_WIDEBAND : 0;
+    else
+#endif
     if (digifiz_parameters.mfaState.value>5) // 0 1 2 3 4 5
         digifiz_parameters.mfaState.value = 0;
 #endif
@@ -254,6 +264,14 @@ void pressMFAReset() {
         case MFA_STATE_AIR_TEMP:
             //no
             break;
+#ifdef DIGIFIZ_NEXT_DISPLAY
+        case MFA_STATE_BOOST:
+            boostReset(false); // reset on the boost page clears the peak since reset
+            break;
+        case MFA_STATE_WIDEBAND:
+            wbReset(); // reset on the wideband page clears the leanest reading and the warning count
+            break;
+#endif
 #else
 
 #endif

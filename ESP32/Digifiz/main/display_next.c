@@ -1,4 +1,7 @@
 #include "display_next.h"
+#include "boost.h"
+#include "wideband.h"
+#include "mfa.h"
 #ifdef DIGIFIZ_NEXT_DISPLAY
 #include "reg_inout.h"
 #include "esp_log.h"
@@ -968,6 +971,10 @@ void setMFAType(uint8_t mfaType) {
         case 6:
             display.mfa_indicators = 0b1111111;
             break;
+        case MFA_STATE_BOOST:
+        case MFA_STATE_WIDEBAND:
+            display.mfa_indicators = 0; // no label for boost or wideband
+            break;
         default:
             break;
     }
@@ -1136,6 +1143,51 @@ void displayMFAType(uint8_t mfaType) {
                 setMFADisplayedNumber((int16_t)getAmbientTemperature());
                 setFloatDot(false);
                 }
+            }
+            break;
+        case MFA_STATE_BOOST:
+            // "b7.45" psi (bar with Miles off); from 10 the b makes room: "12.34". Dashes = no reading.
+            // With "Boost page b" off the b is left out: " 7.45".
+            display.mfa_dots&=0b00;
+            if (!boostValid())
+            {
+                setFloatDot(false);
+                display.mfa_digit_1 = digifiz_parameters.boost_letter.value ? DIGIT_NUMBER_B : DIGIT_NUMBER_EMPTY;
+                display.mfa_digit_2 = DIGIT_NUMBER_MINUS;
+                display.mfa_digit_3 = DIGIT_NUMBER_MINUS;
+                display.mfa_digit_4 = DIGIT_NUMBER_MINUS;
+            }
+            else
+            {
+                float b = digifiz_parameters.option_miles.value ? boostPsi() : boostPsi() * 0.0689476f;
+                int16_t n = (int16_t)(b * 100.0f + 0.5f);
+                if (n > 9999) n = 9999;
+                setMFADisplayedNumber(n);
+                if (n < 1000 && digifiz_parameters.boost_letter.value) display.mfa_digit_1 = DIGIT_NUMBER_B;
+                setFloatDot(true);
+            }
+            break;
+        case MFA_STATE_WIDEBAND:
+            // AFR "14.70" with Miles on, lambda "L1.00" with Miles off. Dashes while the sensor warms up or reports an error.
+            display.mfa_dots&=0b00;
+            if (!wbValid())
+            {
+                setFloatDot(false);
+                display.mfa_digit_1 = digifiz_parameters.option_miles.value ? DIGIT_NUMBER_MINUS : DIGIT_NUMBER_L;
+                display.mfa_digit_2 = DIGIT_NUMBER_MINUS;
+                display.mfa_digit_3 = DIGIT_NUMBER_MINUS;
+                display.mfa_digit_4 = DIGIT_NUMBER_MINUS;
+            }
+            else
+            {
+                if (digifiz_parameters.option_miles.value)
+                    setMFADisplayedNumber((int16_t)(wbAfr() * 100.0f + 0.5f));
+                else
+                {
+                    setMFADisplayedNumber((int16_t)(wbAfr() / 14.7f * 100.0f + 0.5f));
+                    display.mfa_digit_1 = DIGIT_NUMBER_L;
+                }
+                setFloatDot(true);
             }
             break;
         case MFA_STATE_FUEL_PRESSURE:
@@ -1440,6 +1492,12 @@ static led_rgb_t render_block_color(uint16_t led, led_rgb_t base)
     if (digifiz_parameters.additionalSignals.value == 1)
         base = additional_signal_color(led, base);
     int block = block_color_section(led);
+    // Overboost or lean under boost: the MFA, on that page, flashes between its colour and the MFA warning colour
+    if (block == BLOCK_OIL && ((boostOver() && shown_mfa_type == MFA_STATE_BOOST) || (wbLean() && shown_mfa_type == MFA_STATE_WIDEBAND))) {
+        led_rgb_t w = { digifiz_parameters.oilAlertColor_r.value, digifiz_parameters.oilAlertColor_g.value, digifiz_parameters.oilAlertColor_b.value };
+        if (!(w.r | w.g | w.b)) w = (led_rgb_t){255, 0, 0};
+        return color_alert_phase ? w : base;
+    }
     if (block == BLOCK_SPEED && check_engine_active &&
         digifiz_parameters.checkEngineAction.value == CHECK_ENGINE_ACTION_SPEED_BLINK) {
         // Check-engine warnings take priority over the configurable speed alert.
@@ -1528,6 +1586,18 @@ void startupBootCheckFrame(void)
         ESP_ERROR_CHECK(led_strip_set_pixel(led_strip, led, level, level, level));
     }
     ESP_ERROR_CHECK(led_strip_refresh(led_strip));
+}
+
+// The digits the cluster is lighting now, as segment masks (bit0 f ... bit5 a, bit6 g), for the Remote's live view:
+// speed 3, odometer 6, clock 4, clock colon, MFA 4, MFA dots, MFA labels, fuel 2, refuel sign
+void getDisplayDigits(uint8_t out[DISPLAY_DIGITS_COUNT])
+{
+    const uint8_t v[DISPLAY_DIGITS_COUNT] = { display.speed_digit_1, display.speed_digit_2, display.speed_digit_3,
+        display.mileage_digit_1, display.mileage_digit_2, display.mileage_digit_3, display.mileage_digit_4, display.mileage_digit_5, display.mileage_digit_6,
+        display.clock_digit_1, display.clock_digit_2, display.clock_digit_3, display.clock_digit_4, display.clock_dot,
+        display.mfa_digit_1, display.mfa_digit_2, display.mfa_digit_3, display.mfa_digit_4, display.mfa_dots, display.mfa_indicators,
+        display.fuel_digit_1, display.fuel_digit_2, display.fuel_low_ind };
+    memcpy(out, v, sizeof(v));
 }
 
 // Lamps as the cluster shows them, for the wiring check (bit order matches remote_status "lamp")
