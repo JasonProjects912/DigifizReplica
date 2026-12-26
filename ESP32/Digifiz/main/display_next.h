@@ -281,6 +281,7 @@ void setMFAClockData(uint8_t mfa_clock_hours,uint8_t mfa_clock_minutes);
 void setMFADisplayedNumber(int16_t data);
 /** @brief Set displayed fuel amount (liters). */
 void setFuel(uint8_t litres);
+void setFuelTestValue(uint8_t litres);
 /** @brief Set RPM value for formatted display rendering. */
 void setRPMData(uint16_t data);
 /** @brief Set speedometer value for formatted display rendering. */
@@ -322,6 +323,8 @@ void setServiceDisplayData(uint8_t data);
 
 /** @brief Build per-LED color lookup tables from configured schemes. */
 void setLogoLight(bool on);
+uint16_t getLampStates(void);
+bool coolantAlertActive(void);
 void compileColorScheme(void);
 
 /** @brief Push current framebuffer state to physical Digifiz display LEDs. */

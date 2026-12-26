@@ -6,6 +6,7 @@
 #include <string.h>
 #include "digifiz_time.h"
 #include "vehicle_data.h"
+#include "buzzer.h"
 #include "display_next.h"
 #include "reg_inout.h"
 #include "device_sleep.h"
@@ -15,6 +16,7 @@
 #include <ctype.h>
 #include <inttypes.h>
 #include <time.h>
+#include <math.h>
 
 uint32_t statusTime;
 
@@ -274,6 +276,33 @@ static void printNTCResistances()
   printLnCString("FuelLevel:\n");
   printLnFloat(getFuelLevelResistance());
 }
+
+#ifdef DIGIFIZ_NEXT_DISPLAY
+// Everything Remote shows, in one reply: live readings, inputs, lamps, sensor faults and both MFA memories
+static float fin(float x) { return isfinite(x) ? x : -999.0f; }
+static void printRemoteStatus(void)
+{
+    char b[520];
+    DeviceSensorsFaulty f = getFaultyMask();
+    time_t now; struct tm tn;
+    time(&now); localtime_r(&now, &tn);
+    float map = digifiz_parameters.signalOptions_enable_consumption_sensor.value ? getIntakePressure() / 1000.0f : -1.0f;
+    snprintf(b, sizeof(b),
+        "{\"v\":3,\"rpm\":%.0f,\"spd\":%.1f,\"cool\":%.1f,\"oil\":%.1f,\"amb\":%.1f,\"fuel\":%u,"
+        "\"odo\":%lu,\"up\":%.2f,\"in\":%u,\"lamp\":%u,\"flt\":[%u,%u,%u,%u],"
+        "\"trip\":[[%lu,%.1f,%u,%.2f],[%lu,%.1f,%u,%.2f]],\"blk\":%u,\"map\":%.1f,\"econ\":%.2f,\"mfa\":%u,\"clk\":%u}\n",
+        fin(averageRPM), fin(spd_m_speedometer), fin(getCoolantTemperature()), fin(getOilTemperature()),
+        fin(getAmbientTemperature()), (unsigned)getLitresInTank(),
+        (unsigned long)digifiz_status.mileage, fin(digifiz_status.uptime),
+        (unsigned)(digifiz_reg_in.bytes[0] | (digifiz_reg_in.bytes[1] << 8)), (unsigned)getLampStates(),
+        (unsigned)f.coolant_faulty, (unsigned)f.oil_faulty, (unsigned)f.fuel_faulty, (unsigned)f.air_faulty,
+        (unsigned long)digifiz_status.daily_mileage[0], fin(digifiz_status.averageSpeed[0]), (unsigned)digifiz_status.duration[0], fin(digifiz_status.averageConsumption[0]),
+        (unsigned long)digifiz_status.daily_mileage[1], fin(digifiz_status.averageSpeed[1]), (unsigned)digifiz_status.duration[1], fin(digifiz_status.averageConsumption[1]),
+        (unsigned)digifiz_parameters.mfaBlock.value, fin(map), fin(getCurrentIntakeFuelConsumption()),
+        (unsigned)digifiz_parameters.mfaState.value, (unsigned)(tn.tm_hour * 60 + tn.tm_min));
+    printLnCString(b);
+}
+#endif
 
 static void printStatusJSON()
 {
@@ -1133,6 +1162,12 @@ void protocolParse(char* buf, uint8_t len)
             {
                 printPowerBackupTime();
             }
+#ifdef DIGIFIZ_NEXT_DISPLAY
+            else if (!found_separator && strcmp(cmd_buffer,"remote_status")==0)
+            {
+                printRemoteStatus();
+            }
+#endif
             else if (found_separator)
             {
                 int parameter_p = 0;
@@ -1200,6 +1235,17 @@ void protocolParse(char* buf, uint8_t len)
                 {
                     printStatusJSON();
                 }
+#ifdef DIGIFIZ_NEXT_DISPLAY
+                else if (strcmp(cmd_buffer_par,"remote_status")==0)
+                {
+                    printRemoteStatus();
+                }
+                else if (strcmp(cmd_buffer_par,"beep_test")==0)
+                {
+                    buzzerTest(3000);
+                    printLnCString("beep_test ok\n");
+                }
+#endif
                 else
                 {
 

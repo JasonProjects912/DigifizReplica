@@ -93,6 +93,12 @@ bool clockRunning;
 struct tm saved_time1;
 struct tm saved_time2;
 uint8_t fuel = 0;
+#ifdef DIGIFIZ_NEXT_DISPLAY
+// Display test: the coolant bar and fuel number sweep as well as speed and rpm
+static uint8_t test_coolant_bars = 0;
+static uint8_t test_fuel = 99;
+static uint16_t test_rpm = 0;
+#endif
 
 #define MAIN_TASK_DELAY_MS 1000 // 1 second delay
 #define DIGIFIZ_TASK_DELAY_MS 1000 // 0.1 second delay
@@ -276,6 +282,10 @@ void digifizLoop(void *pvParameters) {
         {
             buzzerToggle();
         }
+        else
+        {
+            buzzerConstantOff(); // don't leave the buzzer sounding if a warning ends mid-beep
+        }
         vTaskDelayUntil(&oneHz_lastWakeTime, oneHz_rateCalculationPeriod);
     }
 }
@@ -305,6 +315,14 @@ void displayUpdate(void *pvParameters) {
         {
             rpm = readLastRPM(); 
         }
+#ifdef DIGIFIZ_NEXT_DISPLAY
+        else
+        {
+            // The display test drives the tach directly (test_rpm). A raw value left here would go
+            // through the tach calibration every cycle and race off the scale.
+            rpm = 0;
+        }
+#endif
         //For test fuel intake
         //spd_m_speedometer = 60.0f;
 
@@ -329,6 +347,10 @@ void displayUpdate(void *pvParameters) {
         {
             averageRPM += (0-averageRPM)*0.5;
         }
+#ifdef DIGIFIZ_NEXT_DISPLAY
+        if (digifiz_parameters.option_testmode_on.value)
+            averageRPM = (float)test_rpm;
+#endif
 
         if (digifiz_parameters.speed_rpm_mode.value != 0) {
             gear_speed_emulator_set_rpm(averageRPM);
@@ -377,12 +399,23 @@ void displayUpdate(void *pvParameters) {
             current_averageSpeed += (spd_m_speedometer-current_averageSpeed)*0.01;
             if (digifiz_parameters.option_testmode_on.value)
             {
+#ifdef DIGIFIZ_NEXT_DISPLAY
+                // About 10 seconds for a full sweep at the default 2 Hz update,
+                // so Remote's 10-second display test covers every gauge
+                spd_m_speedometer+=25;
+                if (spd_m_speedometer>499)
+                    spd_m_speedometer=0;
+                test_rpm = test_rpm >= 8000 ? 0 : (uint16_t)(test_rpm + 400);
+                test_coolant_bars = (uint8_t)((test_coolant_bars + 1) % 15); // 0..14 bars
+                test_fuel = test_fuel >= 9 ? (uint8_t)(test_fuel - 9) : 99;
+#else
                 spd_m_speedometer+=1;
                 if (spd_m_speedometer>499)
                     spd_m_speedometer=0;
                 rpm+=100;
                 if (rpm>8000)
                     rpm=0;
+#endif
             }
 
             displaySpeedCounter = 0;
@@ -506,8 +539,18 @@ void displayUpdate(void *pvParameters) {
             setRefuelSign(false);
         }
 
-        setFuel(fuel);
-        setCoolantData(getDisplayedCoolantTemp());
+#ifdef DIGIFIZ_NEXT_DISPLAY
+        if (digifiz_parameters.option_testmode_on.value)
+        {
+            setFuelTestValue(test_fuel);
+            setCoolantData(test_coolant_bars);
+        }
+        else
+#endif
+        {
+            setFuel(fuel);
+            setCoolantData(getDisplayedCoolantTemp());
+        }
         processIndicators();
 
         //Gradually increase power
@@ -691,7 +734,9 @@ void on_cpu_1(void *pvParameters)
     updateAdditionalSignals(digifiz_parameters.additionalSignals.value == 1);
 #endif
     initVehicleJSON();
+#if CONFIG_BT_ENABLED
     ble_module_init();
+#endif
     //initKline();
 
 #if defined(DIGIFIZ_NEXT_DISPLAY) || defined(DIGIFIZ_REFIZ_DISPLAY)

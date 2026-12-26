@@ -478,6 +478,17 @@ static const httpd_uri_t example_gh = {
 // (reported by /api/version, which also keeps the linker from dropping it)
 static const char dfz_layout_tag[] = "DFZ-LAYOUT-" DFZ_STR(DIGIFIZ_PARTITION_LAYOUT_MB) "MB";
 
+// Cluster tag, so a firmware file says which cluster type it was built for. Every type
+// shares this source, and another type's display driver doesn't work on this hardware.
+#if defined(DIGIFIZ_NEXT_DISPLAY)
+#define DFZ_DISPLAY_NAME "NEXT"
+#elif defined(DIGIFIZ_REFIZ_DISPLAY)
+#define DFZ_DISPLAY_NAME "REFIZ"
+#else
+#define DFZ_DISPLAY_NAME "OTHER"
+#endif
+static const char dfz_display_tag[] = "DFZ-DISPLAY-" DFZ_DISPLAY_NAME;
+
 // The layout this cluster really has, read from its partition table:
 // the 4 MB layout has 1 MB app slots, the 8 MB layout has 3.9 MB slots.
 static int table_layout_mb(void)
@@ -510,10 +521,11 @@ static esp_err_t api_version_handler(httpd_req_t *req)
     char out[448];
     snprintf(out, sizeof(out),
              "{\"project\":\"%s\",\"version\":\"%s\",\"date\":\"%s\",\"time\":\"%s\",\"idf\":\"%s\","
-             "\"layout_mb\":%d,\"flash_mb\":%d,\"slot\":\"%s\",\"edition\":\"remote\",\"build\":\"%s\",\"trial\":%s}",
+             "\"layout_mb\":%d,\"flash_mb\":%d,\"slot\":\"%s\",\"edition\":\"remote\",\"build\":\"%s\",\"display\":\"%s\",\"trial\":%s}",
              d->project_name, d->version, d->date, d->time, d->idf_ver,
              table_layout_mb(), flash_mb_from_code(running_flash_code()),
-             run ? run->label : "", dfz_layout_tag, ota_guard_on_trial() ? "true" : "false");
+             run ? run->label : "", dfz_layout_tag, dfz_display_tag + sizeof("DFZ-DISPLAY-") - 1,
+             ota_guard_on_trial() ? "true" : "false");
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
     return httpd_resp_sendstr(req, out);
@@ -593,6 +605,88 @@ static int layout_scan_result(const layout_scan_t *s)
     return s->osc_seen ? 8 : 4;
 }
 
+/*
+ * Finds which cluster type a firmware file is for while it streams in. Remote
+ * builds carry "DFZ-DISPLAY-" and the type's name. Original builds give
+ * themselves away: only the Next has the alert-colour settings, only the ReFIZ
+ * has the payload diagnostics page. KMP matching, so no match is missed.
+ */
+typedef struct { const char *pat; uint8_t len, i; uint8_t fail[24]; } kmp_t;
+
+static void kmp_init(kmp_t *k, const char *p)
+{
+    k->pat = p;
+    k->len = (uint8_t)strlen(p);
+    k->i = 0;
+    k->fail[0] = 0;
+    for (uint8_t q = 1, j = 0; q < k->len; q++) {
+        while (j && p[q] != p[j]) j = k->fail[j - 1];
+        if (p[q] == p[j]) j++;
+        k->fail[q] = j;
+    }
+}
+
+static bool kmp_step(kmp_t *k, char c)
+{
+    while (k->i && c != k->pat[k->i]) k->i = k->fail[k->i - 1];
+    if (c == k->pat[k->i]) k->i++;
+    if (k->i < k->len) return false;
+    k->i = k->fail[k->len - 1];
+    return true;
+}
+
+typedef struct {
+    kmp_t tag, next, refiz;
+    char name[8];
+    uint8_t name_len;
+    bool in_name, tagged, next_seen, refiz_seen;
+} display_scan_t;
+
+static void display_scan_init(display_scan_t *s)
+{
+    memset(s, 0, sizeof(*s));
+    kmp_init(&s->tag, "DFZ-DISPLAY-");
+    kmp_init(&s->next, "rpmAlertColor_rU8");
+    kmp_init(&s->refiz, "/refiz_diagnostic");
+}
+
+static void display_scan(display_scan_t *s, const uint8_t *p, int n)
+{
+    for (int i = 0; i < n; i++) {
+        char c = (char)p[i];
+        if (s->in_name) {
+            if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
+                if (s->name_len < sizeof(s->name) - 1) s->name[s->name_len++] = c;
+                continue;
+            }
+            s->in_name = false;
+            if (s->name_len) s->tagged = true; // a bare "DFZ-DISPLAY-" (this scanner's own pattern) isn't a tag
+        }
+        if (kmp_step(&s->tag, c) && !s->tagged) {
+            s->in_name = true;
+            s->name_len = 0;
+            memset(s->name, 0, sizeof(s->name));
+        }
+        if (kmp_step(&s->next, c)) s->next_seen = true;
+        if (kmp_step(&s->refiz, c)) s->refiz_seen = true;
+    }
+}
+
+// The file's cluster type ("NEXT", "REFIZ", ...), or NULL when it can't be told
+static const char *display_scan_result(const display_scan_t *s)
+{
+    if (s->tagged) return s->name;
+    if (s->next_seen != s->refiz_seen) return s->next_seen ? "NEXT" : "REFIZ";
+    return NULL;
+}
+
+static const char *display_label(const char *t)
+{
+    if (!strcmp(t, "NEXT")) return "Digifiz Next";
+    if (!strcmp(t, "REFIZ")) return "ReFIZ";
+    return "different";
+}
+
 esp_err_t update_post_handler(httpd_req_t *req)
 {
     char buf[1024];
@@ -603,8 +697,10 @@ esp_err_t update_post_handler(httpd_req_t *req)
     bool begun = false;
     esp_ota_handle_t ota_handle = 0;
     const char *fail = NULL;
-    static char fail_msg[120];
+    static char fail_msg[160];
     layout_scan_t scan = {0};
+    static display_scan_t dscan; // static: keeps the scanner off the httpd task's stack
+    display_scan_init(&dscan);
     const esp_partition_t *running = esp_ota_get_running_partition();
     const esp_partition_t *ota_partition = esp_ota_get_next_update_partition(NULL);
 
@@ -633,6 +729,7 @@ esp_err_t update_post_handler(httpd_req_t *req)
         timeouts = 0;
         remaining -= recv_len;
         layout_scan(&scan, (const uint8_t *)buf, recv_len);
+        display_scan(&dscan, (const uint8_t *)buf, recv_len);
         const char *data = buf;
         int len = recv_len;
         if (!begun) {
@@ -663,6 +760,14 @@ esp_err_t update_post_handler(httpd_req_t *req)
     }
     if (!fail && !begun)
         fail = "The file is too short.";
+    if (!fail) {
+        const char *ft = display_scan_result(&dscan);
+        if (ft && strcmp(ft, DFZ_DISPLAY_NAME) != 0) {
+            snprintf(fail_msg, sizeof(fail_msg), "This firmware is for a %s cluster, not this %s. Its display wouldn't work here, so nothing was installed.",
+                     display_label(ft), display_label(DFZ_DISPLAY_NAME));
+            fail = fail_msg;
+        }
+    }
     if (!fail && layout_scan_result(&scan) != table_layout_mb()) {
         snprintf(fail_msg, sizeof(fail_msg), "This file is for the %d MB layout, but this cluster has the %d MB layout. Use the %d MB file.",
                  layout_scan_result(&scan), table_layout_mb(), table_layout_mb());

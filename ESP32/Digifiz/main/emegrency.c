@@ -143,6 +143,10 @@ void checkEmergency(int mRPM)
     setOilIndicator(oilIndicatorOn);
 #endif
 
+#ifdef DIGIFIZ_NEXT_DISPLAY
+    if (digifiz_parameters.option_coolant_beeper.value && coolantAlertActive())
+        buzzerOnFlag = 1;
+#endif
     if (buzzerOnFlag)
     {
         buzzerOn();
