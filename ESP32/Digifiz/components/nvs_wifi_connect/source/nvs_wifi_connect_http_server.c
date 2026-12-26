@@ -175,13 +175,13 @@ static esp_err_t ws_handler(httpd_req_t *req)
 }
 static esp_err_t get_handler(httpd_req_t *req)
 {
-    extern const unsigned char nvs_wifi_connect_html_start[] asm("_binary_nvs_wifi_connect_html_start");
-    extern const unsigned char nvs_wifi_connect_html_end[] asm("_binary_nvs_wifi_connect_html_end");
-    const size_t nvs_wifi_connect_html_size = (nvs_wifi_connect_html_end - nvs_wifi_connect_html_start);
+    extern const unsigned char nvs_wifi_connect_html_gz_start[] asm("_binary_nvs_wifi_connect_html_gz_start");
+    extern const unsigned char nvs_wifi_connect_html_gz_end[] asm("_binary_nvs_wifi_connect_html_gz_end");
+    const size_t nvs_wifi_connect_html_gz_size = (nvs_wifi_connect_html_gz_end - nvs_wifi_connect_html_gz_start);
 
-    httpd_resp_send_chunk(req, (const char *)nvs_wifi_connect_html_start, nvs_wifi_connect_html_size);
-    httpd_resp_sendstr_chunk(req, NULL);
-    return ESP_OK;
+    httpd_resp_set_type(req, "text/html");
+    httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
+    return httpd_resp_send(req, (const char *)nvs_wifi_connect_html_gz_start, nvs_wifi_connect_html_gz_size);
 }
 static const httpd_uri_t nvs_wifi_connect_gh = {
     .uri = CONFIG_DEFAULT_NVS_WIFI_CONNECT_URI,

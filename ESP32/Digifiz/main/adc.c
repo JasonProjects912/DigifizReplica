@@ -571,7 +571,7 @@ float getCurrentIntakeFuelConsumption() {
                                                         AMB_TEMP_INTAKE_MODEL_UPPER_VAL)+KELVIN_TO_CELSIUM; //intakeT in K
       const float Rtd = 8.314f; //thermodynamic constant
       const float MM = 28.97f; //air molecular mass
-      const float engineV = 1.6f; //engine displacement
+      const float engineV = digifiz_parameters.engine_cc.value / 1000.0f; //engine displacement, litres (setting)
       const float volEfficiency = 0.65; //65% volumetric efficiency
       float corrPressure = averageRPM*kP/intakeT/2.0f; //corrected reduced pressure
       float maf = (corrPressure/60.0f)*volEfficiency*MM*engineV/Rtd;//mass fuel intake g/second
@@ -584,6 +584,7 @@ float getCurrentIntakeFuelConsumption() {
       else
           lp100km = lph;
     }
+    lp100km *= digifiz_parameters.economy_cal.value / 100.0f; // calibration from real fill-ups (setting)
     return constrain(lp100km,0,100.0f);    
 }
 

@@ -704,6 +704,14 @@ void setFuel(uint8_t litres) {
     } 
 }
 
+// Display test: show a fuel number even if the sender is unplugged
+void setFuelTestValue(uint8_t litres) {
+    static const uint8_t number_fuel[10]={DIGIT_NUMBER_0, DIGIT_NUMBER_1, DIGIT_NUMBER_2, DIGIT_NUMBER_3, DIGIT_NUMBER_4,
+        DIGIT_NUMBER_5, DIGIT_NUMBER_6, DIGIT_NUMBER_7, DIGIT_NUMBER_8, DIGIT_NUMBER_9};
+    display.fuel_digit_1 = ((litres / 10) % 10) ? number_fuel[(litres / 10) % 10] : DIGIT_NUMBER_EMPTY;
+    display.fuel_digit_2 = number_fuel[litres % 10];
+}
+
 // Set the RPM data
 void setRPMData(uint16_t inp_d) {
     last_rpm_value = inp_d; // Thresholds use real RPM, before gauge clamping.
@@ -990,7 +998,7 @@ void displayMFAClock()
         }
         else
         {
-            display.clock_digit_1 = DIGIT_NUMBER_0;
+            display.clock_digit_1 = digifiz_parameters.option_clock_12h.value ? DIGIT_NUMBER_EMPTY : DIGIT_NUMBER_0; // 12-hour: 9:41, not 09:41
             display.clock_digit_2 = number_clock[(d_clock_hours / 1) % 10];
             display.clock_digit_3 = number_clock[(d_clock_minutes / 10) % 10];
             display.clock_digit_4 = number_clock[(d_clock_minutes / 1) % 10];
@@ -1221,6 +1229,11 @@ void applyCheckEngineAction(void)
 // Set the backlight status
 void setBacklight(bool onoff) {
     backlightOff = onoff ? 1 : 0;
+}
+
+// Logo (PHL/VDO) light on the faceplate, LED 15
+void setLogoLight(bool on) {
+    display.vdo_backlight = on ? 1 : 0;
 }
 
 // Set the service display data
@@ -1485,6 +1498,29 @@ void compileColorScheme(void)
     }
 }
 
+// Lamps as the cluster shows them, for the wiring check (bit order matches remote_status "lamp")
+uint16_t getLampStates(void)
+{
+    return (uint16_t)((display.left_turn_ind ? 1 : 0) | (display.right_turn_ind ? 2 : 0) | (display.brakes_ind ? 4 : 0) |
+        (display.oil_ind ? 8 : 0) | (display.foglight_ind1 ? 16 : 0) | (display.foglight_ind2 ? 32 : 0) |
+        (display.glassheat_ind ? 64 : 0) | (check_engine_active ? 128 : 0) | (display.mfa1_ind ? 256 : 0) | (display.mfa2_ind ? 512 : 0) |
+        (display.battery_ind ? 1024 : 0) | (display.farlight_ind ? 2048 : 0) | (display.lights_on_ind ? 4096 : 0));
+}
+
+// True while the coolant warning is on (used by the overheat beeper)
+bool coolantAlertActive(void)
+{
+    return color_alert_active[BLOCK_COOLANT];
+}
+
+// Light effects are a show for when the truck is parked: off as soon as the engine runs or it moves
+extern float averageRPM;
+extern float spd_m_speedometer;
+static bool lightShowAllowed(void)
+{
+    return averageRPM < 300.0f && spd_m_speedometer < 3.0f;
+}
+
 // Fire up the Digifiz system
 void fireDigifiz() {
     led_num = 0;
@@ -1492,6 +1528,8 @@ void fireDigifiz() {
 
     uint8_t *ptr = (uint8_t*)&display;
     effect_state.effect = digifiz_parameters.ledEffect_type.value;
+    if (effect_state.effect != LED_EFFECT_NONE && !lightShowAllowed())
+        effect_state.effect = LED_EFFECT_NONE;
     if (effect_state.effect != LED_EFFECT_NONE)
     {
         effect_state.hue = digifiz_parameters.ledEffect_hue.value;

@@ -1027,6 +1027,48 @@ extern "C" {
         .value = 5, \
         .max = 400, \
     ) \
+    PARAM(  \
+        U8, \
+        option_clock_12h, \
+        .p_name = "12-hour clock", \
+        .p_info = "Show the clock as 1:00-12:59 instead of 0:00-23:59",\
+        .value = 0, \
+        .max = 1, \
+    ) \
+    PARAM(  \
+        U8, \
+        option_logo_light, \
+        .p_name = "Logo light", \
+        .p_info = "Light the logo (PHL/VDO) on the faceplate",\
+        .value = 1, \
+        .max = 1, \
+    ) \
+    PARAM(  \
+        U8, \
+        option_coolant_beeper, \
+        .p_name = "Overheat beeper", \
+        .p_info = "Also beep while the coolant warning is on (needs the beeper on)",\
+        .value = 0, \
+        .max = 1, \
+    ) \
+    PARAM(  \
+        U16, \
+        engine_cc, \
+        .p_name = "Engine size cc", \
+        .p_info = "Engine displacement used by the economy estimate",\
+        .value = 1600, \
+        .min = 500, \
+        .max = 8000, \
+    ) \
+    PARAM(  \
+        U16, \
+        economy_cal, \
+        .p_name = "Economy calibration %", \
+        .p_info = "Scales the economy estimate; set it from real fill-ups",\
+        .value = 100, \
+        .min = 50, \
+        .max = 200, \
+    ) \
     NEXT_BLOCK_COLOR_ALERT_PARAMS(PARAM)
 
 
