@@ -1,0 +1,2 @@
+2f311e95116fd1af8ba2af6589fb2ca82cf2951e0312f239d5d71eac096685ff  digifiz-next-remote-1.0-4mb.bin
+8034b16b91949f8e287290d22c0aefd55594aba70be02524dba923e17dd025fa  digifiz-remote-1.0-254e421.patch

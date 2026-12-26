@@ -1,0 +1,15 @@
+# Digifiz Remote release files
+
+This branch holds only the released firmware files for Digifiz Remote, one folder per version. The source is on the `main` and `remote-v1.0.24` branches. Keeping the files here keeps those branches free of binaries, so they can be offered upstream as pull requests.
+
+The files are the same ones published in the [GitHub releases](https://github.com/JasonProjects912/DigifizReplica/releases). The `publish_remote_releases` workflow reads them from this branch.
+
+| Folder | Version | Layouts | Source tags |
+| --- | --- | --- | --- |
+| [1.4.0/](1.4.0/) | 1.4.0 (rebuilt December 24, 2026) | 4 MB and 8 MB, plus stock images to go back | `remote-v1.4.0`, `remote-v1.4.0-8mb` |
+| [1.2.9/](1.2.9/) | 1.2.9 | 4 MB and 8 MB | `remote-v1.2.9`, `remote-v1.2.9-8mb` |
+| [1.0/](1.0/) | 1.0 | 4 MB | `remote-v1.0` |
+
+Each folder has `NOTES.md` (the release notes) and `SHA256SUMS.txt`. To check the files, run `sha256sum -c SHA256SUMS.txt` in the folder.
+
+For a new install use 1.4.0: `digifiz-next-remote-1.4.0-4mb.bin` or `digifiz-next-remote-1.4.0-8mb.bin`. Install it from the Remote under Firmware > Choose firmware file. The [install guide](https://github.com/JasonProjects912/DigifizReplica/blob/main/Docs/DigifizRemote/install-firmware.md) has the steps.
