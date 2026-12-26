@@ -82,6 +82,10 @@ enum
     DIGIT_NUMBER_EMPTY = 0,
     /** @brief Minus sign glyph. */
     DIGIT_NUMBER_MINUS = 0b1000000,
+    /** @brief Lower-case b, for the boost page. */
+    DIGIT_NUMBER_B = 0b1001111,
+    /** @brief L, for lambda on the wideband page. */
+    DIGIT_NUMBER_L = 0b0000111,
 };
 
 /**
@@ -316,6 +320,10 @@ void setServiceDisplayData(uint8_t data);
 /** @brief Build per-LED color lookup tables from configured schemes. */
 void setLogoLight(bool on);
 uint16_t getLampStates(void);
+/** @brief Number of values getDisplayDigits() writes. */
+#define DISPLAY_DIGITS_COUNT 23
+/** @brief The digit segments the cluster is lighting now, for the Remote. */
+void getDisplayDigits(uint8_t out[DISPLAY_DIGITS_COUNT]);
 bool coolantAlertActive(void);
 void compileColorScheme(void);
 

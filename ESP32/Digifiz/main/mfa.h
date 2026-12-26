@@ -22,6 +22,8 @@ extern "C" {
 #define MFA_STATE_OIL_TEMP 4
 #define MFA_STATE_AIR_TEMP 5
 #define MFA_STATE_FUEL_PRESSURE 6
+#define MFA_STATE_BOOST 7 // Next only, and only while the boost input is on
+#define MFA_STATE_WIDEBAND 8 // Next only, and only while the wideband input is on
 #endif
 
 #ifdef AUDI_DISPLAY

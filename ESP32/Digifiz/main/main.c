@@ -47,6 +47,8 @@
 
 #include "soc/rtc.h"
 #include "ota_guard.h"
+#include "boost.h"
+#include "wideband.h"
 
 int i = 0;
 int saveParametersCounter = 0;
@@ -254,6 +256,24 @@ void digifizLoop(void *pvParameters) {
         checkEmergency(rpm);
         setMFABlock(digifiz_parameters.mfaBlock.value ? 0 : 1); //in display h
         displayMFAClock();
+#ifdef DIGIFIZ_NEXT_DISPLAY
+        // A warning shows its page (lean under boost ahead of overboost), then the MFA goes back to the page you were on
+        {
+            static int16_t mfa_before_alert = -1;
+            int16_t want = wbLean() ? MFA_STATE_WIDEBAND : boostOver() ? MFA_STATE_BOOST : -1;
+            if (want >= 0) {
+                if (mfa_before_alert < 0) mfa_before_alert = digifiz_parameters.mfaState.value;
+                digifiz_parameters.mfaState.value = (uint8_t)want;
+            }
+            else if (mfa_before_alert >= 0) {
+                uint8_t cur = digifiz_parameters.mfaState.value;
+                if (cur == MFA_STATE_BOOST || cur == MFA_STATE_WIDEBAND) digifiz_parameters.mfaState.value = (uint8_t)mfa_before_alert;
+                mfa_before_alert = -1;
+            }
+            if (digifiz_parameters.mfaState.value == MFA_STATE_BOOST && !boostEnabled()) digifiz_parameters.mfaState.value = 0;
+            if (digifiz_parameters.mfaState.value == MFA_STATE_WIDEBAND && !wbEnabled()) digifiz_parameters.mfaState.value = 0;
+        }
+#endif
         displayMFAType(uptimeDisplayEnabled ? 6 : digifiz_parameters.mfaState.value);
         //printf("Reg in: %u %u %u\n", digifiz_reg_in.bytes[0], digifiz_reg_in.bytes[1], digifiz_reg_in.mfaReset);
         check_invalidate_power_time();
@@ -679,6 +699,8 @@ void on_cpu_1(void *pvParameters)
     save_power_time();
     initGearEstimator();
     initADC();
+    boostInit();
+    wbInit();
     initDisplay();
     initDigifiz();
     gpio_install_isr_service(0);

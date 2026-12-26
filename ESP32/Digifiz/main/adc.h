@@ -154,6 +154,7 @@ int getFuelPressRawADCVal(void);
 float getCoolantResistance(void);
 float getOilResistance(void);
 float getAmbientResistance(void);
+void adcResetAmbient(void);
 float getFuelLevelResistance(void);
 /** @} */
 
