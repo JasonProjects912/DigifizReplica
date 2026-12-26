@@ -1,15 +1,12 @@
 Digifiz Remote 1.2.9 for both flash layouts: the **4 MB layout** on upstream release v1.0.24, and the **8 MB layout** on upstream 254e421.
 
-This release covers 1.2 to 1.2.9:
+Adds, since 1.0:
 
-- **1.2**: live readings with no-signal detection, peaks and a drive log; wiring check and display test; trip computer for both MFA memories; fuel log with mpg and range; service reminders; speed warning; beeper switch; optional overheat beep; parked light show; economy settings.
-- **1.2.2**: fix for new cards that stayed hidden.
-- **1.2.3**: a cluster-type and layout tag in every image (`DFZ-DISPLAY-NEXT`, `DFZ-LAYOUT-4MB` / `-8MB`); the firmware and the Remote refuse the wrong file.
-- **1.2.5**: coolant bar colour zones.
-- **1.2.6**: Bluetooth turned off and flash space cleaned up (the 4 MB build went from 22.4 KB free to 236 KB free).
-- **1.2.7**: tach colour zones, set from the rev limiter.
-- **1.2.8**: curved cluster face in the Style builder.
-- **1.2.9**: live view, a drawing of the cluster as it is now.
+- **Live data:** one status request for readings, switches and lamps; live readings with no-signal detection, peaks and a drive log; a live view that draws the cluster as it is now.
+- **Checks:** a wiring check and display test; a cluster-type and layout tag in every image (`DFZ-DISPLAY-NEXT`, `DFZ-LAYOUT-4MB` / `-8MB`), so the firmware and the Remote refuse the wrong file.
+- **Driving:** trip computer for both MFA memories, fuel log with mpg and range, service reminders, speed warning, economy settings, a beeper switch and an optional overheat beep.
+- **Look:** coolant and tach colour zones, a curved cluster face in the Style builder, and a parked light show.
+- **Space and fixes:** Bluetooth turned off (the 4 MB build went from 22.4 KB free to 236 KB free), and a fix for new cards that stayed hidden.
 
 **Files**
 
