@@ -1,0 +1,86 @@
+name: publish_remote_releases
+
+# Creates the Digifiz Remote tags and GitHub releases for 1.0, 1.2.9 and 1.4.0
+# from the verified files on the remote-release-files branch.
+#
+# Run it from Actions > publish_remote_releases > Run workflow.
+# It's safe to run again: tags that already exist are left alone, and a
+# release that exists gets its files and notes replaced from the branch.
+#
+# Later versions are published by deploy_remote_releases when their tags
+# are pushed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout the release files
+        uses: actions/checkout@v4
+        with:
+          ref: remote-release-files
+          path: release-files
+
+      - name: Check the release files
+        run: |
+          set -euo pipefail
+          for v in 1.0 1.2.9 1.4.0; do
+            (cd "release-files/$v" && sha256sum -c SHA256SUMS.txt)
+          done
+
+      - name: Create the tags
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          while read -r tag sha msg; do
+            [ -n "$tag" ] || continue
+            if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+              echo "$tag already exists"
+              continue
+            fi
+            git cat-file -e "$sha^{commit}"
+            git tag -a "$tag" "$sha" -m "$msg"
+            git push origin "refs/tags/$tag"
+            echo "Created $tag at $sha"
+          done <<'EOF'
+          remote-v1.0 44b2e2d5b8c86cbd22da8b3fcbf3ee6e3c536490 Digifiz Remote 1.0, 4 MB layout, on DigifizReplica 254e421
+          remote-v1.2.9 41fb0ee9baea9affe3b7cbba6c8e8f2ac715adac Digifiz Remote 1.2.9, 4 MB layout
+          remote-v1.2.9-8mb 93ee11d3c00cc940ca4ef0476facd207f5aa94c1 Digifiz Remote 1.2.9, 8 MB layout
+          remote-v1.4.0 5e83a6c360bfc3837daa256788800539b69781d5 Digifiz Remote 1.4.0, 4 MB layout
+          remote-v1.4.0-8mb 9405013fb66a3986394e3041220f8d9253def25b Digifiz Remote 1.4.0, 8 MB layout
+          EOF
+
+      - name: Create the releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          publish() {
+            local v=$1 tag=$2 latest=$3 dir="release-files/$1"
+            local files=()
+            for f in "$dir"/*; do
+              [ "$(basename "$f")" = NOTES.md ] || files+=("$f")
+            done
+            if gh release view "$tag" > /dev/null 2>&1; then
+              gh release upload "$tag" "${files[@]}" --clobber
+              gh release edit "$tag" --title "Digifiz Remote $v" --notes-file "$dir/NOTES.md" --latest="$latest"
+            else
+              gh release create "$tag" --verify-tag --title "Digifiz Remote $v" \
+                --notes-file "$dir/NOTES.md" --latest="$latest" "${files[@]}"
+            fi
+            echo "Published $tag"
+          }
+          publish 1.0 remote-v1.0 false
+          publish 1.2.9 remote-v1.2.9 false
+          publish 1.4.0 remote-v1.4.0 true
