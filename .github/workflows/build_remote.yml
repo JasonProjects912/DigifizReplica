@@ -1,0 +1,63 @@
+name: build_remote
+
+# Builds Digifiz Remote from Remote/ and checks that the copy the firmware
+# embeds (ESP32/Digifiz/main/data/remote.html) is the same page.
+# A Remote change must always ship with a matching firmware build.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'Remote/**'
+      - 'ESP32/Digifiz/main/data/remote.html'
+      - '.github/workflows/build_remote.yml'
+  pull_request:
+    paths:
+      - 'Remote/**'
+      - 'ESP32/Digifiz/main/data/remote.html'
+      - '.github/workflows/build_remote.yml'
+  workflow_dispatch:
+
+jobs:
+  remote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: Remote/package-lock.json
+
+      - name: Build the Remote
+        working-directory: Remote
+        run: |
+          npm ci
+          npm run build
+
+      - name: Check the firmware copy matches
+        working-directory: Remote
+        run: |
+          if cmp -s build/native/remote.html ../ESP32/Digifiz/main/data/remote.html; then
+            echo "The firmware's remote.html matches Remote/."
+          else
+            echo "::error file=ESP32/Digifiz/main/data/remote.html::Out of date. Run 'cd Remote && npm run build && cp build/native/remote.html ../ESP32/Digifiz/main/data/remote.html' and commit it with a firmware build."
+            exit 1
+          fi
+
+      - name: Build the installer site
+        working-directory: Remote
+        run: python3 build_site.py
+
+      - name: Collect the Remote build
+        uses: actions/upload-artifact@v4
+        with:
+          name: digifiz-remote
+          if-no-files-found: error
+          path: |
+            Remote/build/bookmarklet.txt
+            Remote/build/native/remote.html
+            Remote/build/demo.js
+            Remote/build/site/

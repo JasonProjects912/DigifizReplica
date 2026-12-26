@@ -1,0 +1,171 @@
+name: deploy_remote_releases
+
+# Builds a Digifiz Remote firmware version and publishes its GitHub release.
+#
+# Tags (one commit per version):
+#   remote-vX.Y.Z       4 MB layout, branch remote-v1.0.24 (upstream release v1.0.24)
+#   remote-vX.Y.Z-8mb   8 MB layout, branch main (upstream 254e421)
+# Both layouts go into one release, named remote-vX.Y.Z.
+#
+# These tags don't match upstream's 'v*.*.*' release trigger, so upstream's
+# deploy_releases workflow never runs for them.
+#
+# Run it by hand (Actions > deploy_remote_releases > Run workflow) to rebuild
+# any tag. By hand it only uploads the files as a workflow artifact, unless
+# "publish" is ticked.
+on:
+  push:
+    tags:
+      - 'remote-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build, for example remote-v1.4.0 or remote-v1.4.0-8mb'
+        required: true
+      publish:
+        description: 'Also add the files to the release (replaces files with the same names)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# Both layouts of a version add files to the same release, so build one at a time.
+concurrency:
+  group: deploy-remote-releases
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Work out version, layout and upstream base
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            remote-v*-8mb) LAYOUT=8; VER=${TAG#remote-v}; VER=${VER%-8mb} ;;
+            remote-v*)     LAYOUT=4; VER=${TAG#remote-v} ;;
+            *) echo "::error::$TAG is not a Digifiz Remote tag"; exit 1 ;;
+          esac
+          # main is built on upstream 254e421; remote-v1.0.24 on upstream v1.0.24 (000b89a).
+          if git merge-base --is-ancestor 254e421 HEAD; then
+            BASE=254e421; BASE_NAME=254e421; PROJECT_VER=remote-$VER
+          else
+            BASE=000b89a; BASE_NAME=v1.0.24; PROJECT_VER=v1.0.24-remote-$VER
+          fi
+          # Only main has the layout switch; the v1.0.24 line is 4 MB only.
+          LAYOUT_ARG=""
+          if [ "$LAYOUT" = 8 ]; then LAYOUT_ARG="-DDIGIFIZ_PARTITION_LAYOUT_MB=8"; fi
+          RELEASE_TAG=remote-v$VER
+          git rev-parse -q --verify "refs/tags/$RELEASE_TAG" > /dev/null || RELEASE_TAG=$TAG
+          NAME=digifiz-next-remote-$VER-${LAYOUT}mb
+          {
+            echo "VER=$VER"; echo "LAYOUT=$LAYOUT"; echo "LAYOUT_ARG=$LAYOUT_ARG"
+            echo "BASE=$BASE"; echo "BASE_NAME=$BASE_NAME"; echo "PROJECT_VER=$PROJECT_VER"
+            echo "RELEASE_TAG=$RELEASE_TAG"; echo "NAME=$NAME"
+          } >> "$GITHUB_ENV"
+          echo "Building $TAG: Remote $VER, $LAYOUT MB layout, version text $PROJECT_VER, on upstream $BASE_NAME"
+
+      - name: Select Digifiz Next setup and version text
+        run: |
+          cp ESP32/Digifiz/main/setup_dr_next.h ESP32/Digifiz/main/setup.h
+          sed -i "s/BUILD_VERSION/${PROJECT_VER}/g" ESP32/Digifiz/main/data/digifiz_ws_connect.html
+
+      - name: Set up Node
+        if: hashFiles('Remote/package-lock.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check the Remote matches the firmware copy
+        if: hashFiles('Remote/package-lock.json') != ''
+        working-directory: Remote
+        run: |
+          npm ci
+          npm run build
+          cmp build/native/remote.html ../ESP32/Digifiz/main/data/remote.html
+          echo "The firmware's remote.html matches Remote/."
+
+      - name: esp-idf build
+        uses: espressif/esp-idf-ci-action@v1.1.0
+        with:
+          esp_idf_version: v5.2.1
+          target: esp32s3
+          path: 'ESP32/Digifiz/'
+          command: idf.py ${{ env.LAYOUT_ARG }} -DPROJECT_VER=${{ env.PROJECT_VER }} build
+
+      - name: Check the image
+        run: |
+          set -euo pipefail
+          B=ESP32/Digifiz/build
+          pip install --quiet esptool==4.8.1
+          esptool.py --chip esp32s3 image_info $B/Digifiz.bin | tee image_info.txt
+          [ "$(grep -c '(valid)' image_info.txt)" -ge 2 ] || { echo "::error::Image checksum or hash is not valid"; exit 1; }
+          grep -aq "DFZ-LAYOUT-${LAYOUT}MB" $B/Digifiz.bin || { echo "::error::No DFZ-LAYOUT-${LAYOUT}MB tag in the image"; exit 1; }
+          grep -aqF "$PROJECT_VER" $B/Digifiz.bin || { echo "::error::Version $PROJECT_VER not in the image"; exit 1; }
+          grep -aq "DFZ-DISPLAY-NEXT" $B/Digifiz.bin || echo "::warning::No DFZ-DISPLAY-NEXT tag (added in Remote 1.2.3)"
+          GZ=$(find $B -name remote.html.gz -print -quit)
+          if [ -n "$GZ" ]; then
+            zcat "$GZ" | cmp - ESP32/Digifiz/main/data/remote.html
+            echo "Embedded Remote matches main/data/remote.html"
+          fi
+
+      - name: Package the release files
+        run: |
+          set -euo pipefail
+          B=ESP32/Digifiz/build
+          mkdir -p release
+          cp $B/Digifiz.bin release/$NAME.bin
+          cp $B/Digifiz.elf release/$NAME.elf
+          cp $B/bootloader/bootloader.bin release/$NAME-bootloader.bin
+          cp $B/partition_table/partition-table.bin release/$NAME-partition-table.bin
+          cp $B/ota_data_initial.bin release/$NAME-ota_data_initial.bin
+          git diff "$BASE" HEAD -- ESP32 > release/digifiz-remote-$VER-$BASE_NAME.patch
+          (cd release && sha256sum * > ../SHA256SUMS-${LAYOUT}mb.txt) && mv SHA256SUMS-${LAYOUT}mb.txt release/
+          cat release/SHA256SUMS-${LAYOUT}mb.txt
+
+      - name: Collect the release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          compression-level: 0
+          if-no-files-found: error
+          path: release/*
+
+      - name: Publish the release
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            echo "Digifiz Remote $VER for Digifiz Next."
+            echo
+            if [ -f CHANGELOG.md ]; then
+              awk -v v="$VER" '
+                /^## / { if (on) exit; on = ($2 == v || $2 == v ",") }
+                on' CHANGELOG.md
+              echo
+            fi
+            echo "Install from your phone with the Remote: Firmware > Choose firmware file. See Docs/DigifizRemote/install-firmware.md."
+            echo "Files ending -${LAYOUT}mb are for the ${LAYOUT} MB layout. The .patch is this version against upstream DigifizReplica $BASE_NAME."
+          } > "$notes"
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release/* --clobber
+          else
+            gh release create "$RELEASE_TAG" --verify-tag \
+              --title "Digifiz Remote $VER" --notes-file "$notes" release/*
+          fi

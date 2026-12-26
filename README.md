@@ -1,3 +1,51 @@
+[![Build Digifiz Remote](https://github.com/JasonProjects912/DigifizReplica/actions/workflows/build_remote.yml/badge.svg)](https://github.com/JasonProjects912/DigifizReplica/actions/workflows/build_remote.yml)
+[![Deploy Digifiz Remote releases](https://github.com/JasonProjects912/DigifizReplica/actions/workflows/deploy_remote_releases.yml/badge.svg)](https://github.com/JasonProjects912/DigifizReplica/actions/workflows/deploy_remote_releases.yml)
+
+# Digifiz Remote for Digifiz Next
+
+This repository is [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica) with **Digifiz Remote** added: a phone control panel for the Digifiz Next cluster, and a firmware build that has it built in. The upstream history is kept exactly as it is, so any branch here can later be offered back to upstream as a pull request. Upstream's own README follows below, unchanged.
+
+- **Get the firmware:** [Releases](https://github.com/JasonProjects912/DigifizReplica/releases). The latest is 1.4.0, for the 4 MB and 8 MB layouts.
+- **Install it from your phone:** [Install guide](Docs/DigifizRemote/install-firmware.md)
+- **Use the Remote:** [The easy guide](Docs/DigifizRemote/easy-guide.md). It also runs as a bookmark on stock firmware, set up from the [Digifiz Remote page](https://claude.ai/artifact/4yH6HSWNncNGQPLiSGTvd1).
+- **What changed:** [CHANGELOG.md](CHANGELOG.md) and [features](Docs/DigifizRemote/features-and-changelog.md)
+- **All guides,** including boost and wideband wiring: [Docs/DigifizRemote](Docs/DigifizRemote/)
+
+Settings and the odometer carry over from stock firmware, and every new input, warning and display option is off until you turn it on.
+
+## Branches and tags
+
+| Branch | Built on | Flash layout of its releases |
+| --- | --- | --- |
+| `main` | Upstream `main` at 254e421 (December 23, 2026) | 8 MB (1.0 is 4 MB) |
+| `remote-v1.0.24` | Upstream release v1.0.24 | 4 MB |
+
+Each Remote version is one commit with a tag: `remote-v1.0`, `remote-v1.2.9`, `remote-v1.2.9-8mb`, `remote-v1.4.0` and `remote-v1.4.0-8mb`. A tag's diff against its upstream base is the release's `.patch` file. Upstream's own `v*` tags aren't copied here: pushing them would start upstream's release workflow 25 times.
+
+## Repository additions
+
+| Path | What it is |
+| --- | --- |
+| [Remote/](Remote/) | Remote source, build scripts and browser tests |
+| `ESP32/Digifiz/main/data/remote.html` | The Remote as the firmware embeds it, built from `Remote/` |
+| [Docs/DigifizRemote/](Docs/DigifizRemote/) | Guides, with their diagrams |
+| [CHANGELOG.md](CHANGELOG.md) | Every Remote version |
+| `.github/workflows/build_remote.yml` | Checks that the firmware's copy of the Remote matches `Remote/` |
+| `.github/workflows/deploy_remote_releases.yml` | Builds a tagged version and publishes its release |
+
+The firmware changes themselves are in each tag's commit message and in the change log.
+
+## Releasing a new version
+
+1. Change `Remote/` and the firmware together, then `cd Remote && npm run build && cp build/native/remote.html ../ESP32/Digifiz/main/data/remote.html`. A Remote change always ships with a matching firmware build.
+2. Set `PROJECT_VER` in `ESP32/Digifiz/CMakeLists.txt` and add the version to `CHANGELOG.md` as `## X.Y.Z`.
+3. Commit on `main` (8 MB) and on `remote-v1.0.24` (4 MB).
+4. Tag `remote-vX.Y.Z-8mb` on `main` and `remote-vX.Y.Z` on `remote-v1.0.24`, then push the tags. The deploy workflow builds each layout and adds its files to the `remote-vX.Y.Z` release.
+
+Upstream's own workflows still run on every push here; they build upstream's targets and don't publish anything.
+
+---
+
 [![Build Digifiz Next](https://github.com/Sgw32/DigifizReplica/actions/workflows/build_main.yml/badge.svg)](https://github.com/Sgw32/DigifizReplica/actions/workflows/build_main.yml)
 
 [![Build Digifiz GEN1 Arduino](https://github.com/Sgw32/DigifizReplica/actions/workflows/build_legacy_arduino.yml/badge.svg)](https://github.com/Sgw32/DigifizReplica/actions/workflows/build_legacy_arduino.yml)

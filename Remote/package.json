@@ -1,0 +1,17 @@
+{
+  "name": "digifiz-remote",
+  "version": "1.4.0",
+  "description": "Digifiz Remote: phone control panel for the Digifiz Next cluster (bookmarklet and built-in firmware page)",
+  "scripts": {
+    "build": "node build.js",
+    "site": "python3 build_site.py",
+    "check-sync": "node build.js && cmp build/native/remote.html ../ESP32/Digifiz/main/data/remote.html && echo 'Remote matches the firmware copy'",
+    "test": "bash test/run_all.sh"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "terser": "^5.51.4",
+    "ws": "^8.23.3"
+  },
+  "private": true
+}
