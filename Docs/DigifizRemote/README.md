@@ -12,6 +12,7 @@ Digifiz Remote was written for a Digifiz Next MK3 (4 MB layout) by an owner, Jas
 | 2 | Add Digifiz Remote to the Digifiz Next firmware | Needs 1 |
 | 3 | Add Digifiz Remote guides and these notes | Docs only |
 | 4 | Optional: turn off Bluetooth to make room in the 4 MB layout | Needs 2. Drop it to keep Bluetooth |
+| 5 | Notes: tested on a real cluster | Docs only |
 
 Every commit has been built. What was built and tested is under "What's been tested", below.
 
@@ -54,6 +55,8 @@ The new settings are added to `params_list_refiz.h` (which the NCA also uses) th
 
 | What | Result |
 | --- | --- |
+| This branch, real cluster | GitHub's build of commit 4 (all four commits, Bluetooth off), installed over Wi-Fi from the Remote on December 26, 2026, on a Digifiz Next MK3 with the 4 MB layout. It starts and runs, the Remote opens at 192.168.4.1, and the Firmware card reads the build as Digifiz Remote firmware, Digifiz Next, 4 MB layout |
+| Without commit 4 (Bluetooth on), real cluster | Not yet. It builds, with 4.3 KB free in the 4 MB layout |
 | Digifiz Next MK3, 4 MB layout, real cluster | Remote 1.4.0 running since December 24, 2026: settings, outside temperature calibration, firmware install over Wi-Fi. That build has the same firmware changes as this branch, without the shared settings block and the home page setting, and with Bluetooth and logging off |
 | Boost and wideband with real sensors | Not yet. Tested with the Remote's simulated cluster and host tests of the conversion code |
 | 8 MB layout on a real cluster | Not yet. Builds and passes the image checks |
