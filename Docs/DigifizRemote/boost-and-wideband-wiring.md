@@ -2,7 +2,7 @@
 
 Dec 24, 2026 · Jason
 
-Run the AEM gauge’s white wire through a 10 kΩ resistor to pin 4 of the cluster’s 4-pin ADC Exp. plug, put a 15 kΩ resistor from pin 4 to pin 3, and connect the brown wire to pin 3. That turns the gauge’s 0.5–4.5 V output into 0.30–2.70 V, inside the cluster’s 3.3 V input. It needs Remote firmware 1.3.1. Pin 2 is for a wideband: see Add the wideband, below (firmware 1.4.0).
+Run the AEM gauge’s white wire through a 10 kΩ resistor to pin 4 of the cluster’s 4-pin ADC Exp. plug, put a 15 kΩ resistor from pin 4 to pin 3, and connect the brown wire to pin 3. That turns the gauge’s 0.5–4.5 V output into 0.30–2.70 V, inside the cluster’s 3.3 V input. It needs Remote firmware 1.4.0. Pin 2 is for a wideband: see Add the wideband, below (firmware 1.4.0).
 
 ## How it connects
 
@@ -88,7 +88,7 @@ The divider passes 60% of the gauge’s voltage (15 kΩ ÷ 25 kΩ). The cluster 
 
 ## Set it up in Remote
 
-The Boost card shows up with Remote firmware 1.3.1 or later. Boost stays off until you turn it on, so the cluster works as before.
+The Boost card shows up with Remote firmware 1.4.0 or later. Boost stays off until you turn it on, so the cluster works as before.
 
 1. **Turn it on.** Boost card › **Boost input** on, **Signal wire on**: ADC Exp. pin 4 (OUT−). It starts at pin 2, so change it. Tap **Save to cluster**.
 2. **Zero it.** Key on, engine off: **Pin voltage** about 0.30 V and **Boost now** 0.0 psi. Open **Calibration** and tap **Zero (engine off)**, then **Save to cluster**. Zero moves both calibration points by the same amount, so the reading now becomes 0 psi.
