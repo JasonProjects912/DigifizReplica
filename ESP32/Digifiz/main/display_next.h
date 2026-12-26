@@ -321,6 +321,7 @@ void setBacklight(bool onoff);
 void setServiceDisplayData(uint8_t data);
 
 /** @brief Build per-LED color lookup tables from configured schemes. */
+void setLogoLight(bool on);
 void compileColorScheme(void);
 
 /** @brief Push current framebuffer state to physical Digifiz display LEDs. */

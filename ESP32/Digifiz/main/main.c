@@ -51,6 +51,7 @@
 #include "nvs_wifi_connect.h"
 
 #include "soc/rtc.h"
+#include "ota_guard.h"
 
 int i = 0;
 int saveParametersCounter = 0;
@@ -142,7 +143,14 @@ void set_time() {
     }
 
     //printf("time:%u:%u\n",timeinfo.tm_hour,timeinfo.tm_min);
-    setClockData(timeinfo.tm_hour,timeinfo.tm_min);
+    uint8_t shown_hour = (uint8_t)timeinfo.tm_hour;
+    if (digifiz_parameters.option_clock_12h.value)
+    {
+        shown_hour %= 12;
+        if (shown_hour == 0)
+            shown_hour = 12;
+    }
+    setClockData(shown_hour,timeinfo.tm_min);
     
     sinceStart_hours = diff_hours;
     sinceStart_minutes = diff_minutes;
@@ -209,8 +217,13 @@ void adcLoop(void *pvParameters) {
 void digifizLoop(void *pvParameters) {
     TickType_t oneHz_lastWakeTime;
     const TickType_t oneHz_rateCalculationPeriod = pdMS_TO_TICKS(DIGIFIZ_TASK_DELAY_MS);
+    uint32_t secondsRunning = 0;
     while(1) {
         oneHz_lastWakeTime = xTaskGetTickCount();
+        if (secondsRunning < OTA_GUARD_GOOD_SECONDS)
+            secondsRunning++;
+        else if (ota_guard_on_trial())
+            ota_guard_mark_good(); // waits for the web server; see ota_guard.h
         // Print current time in hours and minutes
         xSemaphoreTake(displayMutex, portMAX_DELAY); // Take the mutex
         set_time();
@@ -231,6 +244,9 @@ void digifizLoop(void *pvParameters) {
 
         saveParametersCounter++;
         setBacklight(digifiz_parameters.backlight_on.value ? true : false);
+#ifdef DIGIFIZ_NEXT_DISPLAY
+        setLogoLight(digifiz_parameters.option_logo_light.value ? true : false);
+#endif
         if (saveParametersCounter==EEPROM_SAVE_INTERVAL)
         {
             digifiz_status.averageSpeed[digifiz_parameters.mfaBlock.value] = current_averageSpeed;
@@ -704,6 +720,9 @@ void on_cpu_1(void *pvParameters)
 
 void app_main(void)
 {
+    // If a new firmware keeps restarting after an update, go back to the previous one
+    ota_guard_boot();
+
     // Create the mutex for watchdog synchronization
     watchdog_mutex_create();
 

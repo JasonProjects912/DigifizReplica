@@ -5,6 +5,9 @@ set(WEB_SOURCE ${COMPONENT_DIR}/data/digifiz_ws_connect.html)
 set(WEB_HTML ${CMAKE_CURRENT_BINARY_DIR}/web/digifiz_ws_connect.html)
 set(WEB_GZIP ${WEB_HTML}.gz)
 set(WEB_BUILDER ${COMPONENT_DIR}/tools/build_web_page.py)
+# Digifiz Remote, the built-in default page
+set(REMOTE_SOURCE ${COMPONENT_DIR}/data/remote.html)
+set(REMOTE_GZIP ${CMAKE_CURRENT_BINARY_DIR}/web/remote.html.gz)
 file(STRINGS ${COMPONENT_DIR}/setup.h REFIZ_DEFINE
     REGEX "^#[ \t]*define[ \t]+DIGIFIZ_REFIZ_DISPLAY")
 set(WEB_VARIANT next)
@@ -19,6 +22,7 @@ endif()
 idf_component_register(
     SRCS "ble_module.c" "gear_estimator.c" "kline.c" "vehicle_data.c" "digifiz_time.c" "digifiz_wifi_connect.c" "digifiz_ws_server.c" "millis.c" "reg_inout.c" "frequency_count.c" "device_sleep.c" "emegrency.c"
     "buzzer.c"
+    "ota_guard.c"
     "additional_signals.c"
     "protocol.c"
     "params.c"
@@ -50,6 +54,7 @@ idf_component_register(
         nca_shared
     EMBED_FILES
         ${WEB_GZIP}
+        ${REMOTE_GZIP}
 )
 
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/setup.h)
@@ -58,6 +63,11 @@ add_custom_command(OUTPUT ${WEB_HTML} ${WEB_GZIP}
             --variant ${WEB_VARIANT} --partition-layout-mb ${DIGIFIZ_PARTITION_LAYOUT_MB}
     DEPENDS ${WEB_SOURCE} ${WEB_BUILDER} ${CMAKE_CURRENT_SOURCE_DIR}/setup.h
     VERBATIM)
-add_custom_target(frontend_assets ALL DEPENDS ${WEB_HTML} ${WEB_GZIP})
+add_custom_command(OUTPUT ${REMOTE_GZIP}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/web
+    COMMAND ${python} ${COMPONENT_DIR}/tools/gzip_file.py ${REMOTE_SOURCE} ${REMOTE_GZIP}
+    DEPENDS ${REMOTE_SOURCE} ${COMPONENT_DIR}/tools/gzip_file.py
+    VERBATIM)
+add_custom_target(frontend_assets ALL DEPENDS ${WEB_HTML} ${WEB_GZIP} ${REMOTE_GZIP})
 
 add_dependencies(${COMPONENT_LIB} frontend_assets)

@@ -11,6 +11,10 @@
 #include <esp_event.h>
 #include <esp_log.h>
 #include <esp_ota_ops.h>
+#include "esp_app_desc.h"
+#include "esp_app_format.h"
+#include "esp_partition.h"
+#include "ota_guard.h"
 #include "esp_netif.h"
 #include <esp_http_server.h>
 #include <cJSON.h>
@@ -438,10 +442,86 @@ static esp_err_t get_handler(httpd_req_t *req)
     httpd_resp_send(req, (const char *)digifiz_ws_connect_html_gz_start, digifiz_ws_connect_html_gz_size);
     return ESP_OK;
 }
+#ifdef DIGIFIZ_NEXT_DISPLAY
+// Digifiz Remote, built into the firmware as the default page
+static esp_err_t remote_page_handler(httpd_req_t *req)
+{
+    extern const unsigned char remote_html_gz_start[] asm("_binary_remote_html_gz_start");
+    extern const unsigned char remote_html_gz_end[] asm("_binary_remote_html_gz_end");
+    httpd_resp_set_type(req, "text/html");
+    httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    return httpd_resp_send(req, (const char *)remote_html_gz_start, remote_html_gz_end - remote_html_gz_start);
+}
+static const httpd_uri_t example_gh = {
+    .uri = "/",
+    .method = HTTP_GET,
+    .handler = remote_page_handler,
+    .user_ctx = NULL};
+// The original page stays available
+static const httpd_uri_t classic_gh = {
+    .uri = "/classic",
+    .method = HTTP_GET,
+    .handler = get_handler,
+    .user_ctx = NULL};
+#else
 static const httpd_uri_t example_gh = {
     .uri = "/",
     .method = HTTP_GET,
     .handler = get_handler,
+    .user_ctx = NULL};
+#endif
+
+// Layout tag, so a firmware file says which partition layout it was built for
+#define DFZ_STR2(x) #x
+#define DFZ_STR(x) DFZ_STR2(x)
+// (reported by /api/version, which also keeps the linker from dropping it)
+static const char dfz_layout_tag[] = "DFZ-LAYOUT-" DFZ_STR(DIGIFIZ_PARTITION_LAYOUT_MB) "MB";
+
+// The layout this cluster really has, read from its partition table:
+// the 4 MB layout has 1 MB app slots, the 8 MB layout has 3.9 MB slots.
+static int table_layout_mb(void)
+{
+    const esp_partition_t *next = esp_ota_get_next_update_partition(NULL);
+    if (!next) return DIGIFIZ_PARTITION_LAYOUT_MB;
+    return next->size >= 0x300000 ? 8 : 4;
+}
+
+static int flash_mb_from_code(int code)
+{
+    static const int mb[] = {1, 2, 4, 8, 16, 32, 64, 128};
+    return (code >= 0 && code < 8) ? mb[code] : 0;
+}
+
+static int running_flash_code(void)
+{
+    esp_image_header_t hdr;
+    const esp_partition_t *run = esp_ota_get_running_partition();
+    if (run && esp_partition_read(run, 0, &hdr, sizeof(hdr)) == ESP_OK && hdr.magic == ESP_IMAGE_HEADER_MAGIC)
+        return hdr.spi_size;
+    return -1;
+}
+
+// Firmware version and layout, for Digifiz Remote's firmware card
+static esp_err_t api_version_handler(httpd_req_t *req)
+{
+    const esp_app_desc_t *d = esp_app_get_description();
+    const esp_partition_t *run = esp_ota_get_running_partition();
+    char out[448];
+    snprintf(out, sizeof(out),
+             "{\"project\":\"%s\",\"version\":\"%s\",\"date\":\"%s\",\"time\":\"%s\",\"idf\":\"%s\","
+             "\"layout_mb\":%d,\"flash_mb\":%d,\"slot\":\"%s\",\"edition\":\"remote\",\"build\":\"%s\",\"trial\":%s}",
+             d->project_name, d->version, d->date, d->time, d->idf_ver,
+             table_layout_mb(), flash_mb_from_code(running_flash_code()),
+             run ? run->label : "", dfz_layout_tag, ota_guard_on_trial() ? "true" : "false");
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    return httpd_resp_sendstr(req, out);
+}
+static const httpd_uri_t api_version = {
+    .uri = "/api/version",
+    .method = HTTP_GET,
+    .handler = api_version_handler,
     .user_ctx = NULL};
 
 httpd_uri_t update_post = {
@@ -459,54 +539,161 @@ uint8_t get_update_in_progress(void)
 }
 
 /*
- * Handle OTA file upload
+ * Handle OTA file upload.
+ * Checks the file before writing anything, cancels cleanly on any failure,
+ * gives up on a stalled upload, and arms the start-up fallback (ota_guard).
  */
+#define OTA_HEAD_LEN (sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t) + sizeof(esp_app_desc_t))
+
+static const char *ota_check_head(const uint8_t *head)
+{
+    static char msg[112];
+    const esp_image_header_t *img = (const esp_image_header_t *)head;
+    const esp_app_desc_t *nd = (const esp_app_desc_t *)(head + sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t));
+    const esp_app_desc_t *cur = esp_app_get_description();
+    if (img->magic != ESP_IMAGE_HEADER_MAGIC)
+        return "This isn't a firmware file.";
+    if (img->chip_id != CONFIG_IDF_FIRMWARE_CHIP_ID)
+        return "This firmware is for a different chip.";
+    if (nd->magic_word != ESP_APP_DESC_MAGIC_WORD)
+        return "This firmware file is damaged or incomplete.";
+    if (strncmp(nd->project_name, cur->project_name, sizeof(nd->project_name)) != 0)
+        return "This isn't Digifiz firmware.";
+    (void)msg;
+    return NULL;
+}
+
+/*
+ * Finds the layout a firmware file was built for while it streams in:
+ * Remote builds carry "DFZ-LAYOUT-4MB"/"DFZ-LAYOUT-8MB"; original builds are
+ * recognised by the 8 MB-only "/oscilloscope_dump" page. Neither pattern
+ * repeats its first character, so a simple reset-on-mismatch match is exact.
+ */
+typedef struct { uint8_t tag_i, osc_i, tag_digit, osc_seen; } layout_scan_t;
+static const char LS_TAG[] = "DFZ-LAYOUT-";
+static const char LS_OSC[] = "/oscilloscope_dump";
+
+static void layout_scan(layout_scan_t *s, const uint8_t *p, int n)
+{
+    for (int i = 0; i < n; i++) {
+        char c = (char)p[i];
+        if (s->tag_i == sizeof(LS_TAG) - 1) {           // prefix matched: this is the digit
+            if (!s->tag_digit && (c == '4' || c == '8')) s->tag_digit = (uint8_t)c;
+            s->tag_i = 0;
+        } else if (c == LS_TAG[s->tag_i]) s->tag_i++;
+        else s->tag_i = (c == LS_TAG[0]);
+        if (c == LS_OSC[s->osc_i]) { if (++s->osc_i == sizeof(LS_OSC) - 1) { s->osc_seen = 1; s->osc_i = 0; } }
+        else s->osc_i = (c == LS_OSC[0]);
+    }
+}
+
+static int layout_scan_result(const layout_scan_t *s)
+{
+    if (s->tag_digit) return s->tag_digit - '0';
+    return s->osc_seen ? 8 : 4;
+}
+
 esp_err_t update_post_handler(httpd_req_t *req)
 {
-	char buf[1000];
-	esp_ota_handle_t ota_handle;
-	int remaining = req->content_len;
-    //digifiz_parameters.brightnessLevel = 1;
-	const esp_partition_t *ota_partition = esp_ota_get_next_update_partition(NULL);
-	ESP_ERROR_CHECK(esp_ota_begin(ota_partition, OTA_SIZE_UNKNOWN, &ota_handle));
+    char buf[1024];
+    uint8_t head[OTA_HEAD_LEN];
+    size_t head_len = 0;
+    int remaining = req->content_len;
+    int timeouts = 0;
+    bool begun = false;
+    esp_ota_handle_t ota_handle = 0;
+    const char *fail = NULL;
+    static char fail_msg[120];
+    layout_scan_t scan = {0};
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    const esp_partition_t *ota_partition = esp_ota_get_next_update_partition(NULL);
+
+    if (!ota_partition) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "No slot for an update.");
+        return ESP_FAIL;
+    }
+    if (remaining < (int)OTA_HEAD_LEN || remaining > (int)ota_partition->size) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "The file size doesn't fit this cluster's firmware slot.");
+        return ESP_FAIL;
+    }
     flag_update_active = 1;
-	while (remaining > 0) {
-		int recv_len = httpd_req_recv(req, buf, MIN(remaining, sizeof(buf)));
+    while (remaining > 0) {
+        int recv_len = httpd_req_recv(req, buf, MIN(remaining, (int)sizeof(buf)));
+        if (recv_len == HTTPD_SOCK_ERR_TIMEOUT) {
+            if (++timeouts > 6) {
+                fail = "The upload stalled. Try again.";
+                break;
+            }
+            continue;
+        }
+        if (recv_len <= 0) {
+            fail = "The upload was interrupted. Try again.";
+            break;
+        }
+        timeouts = 0;
+        remaining -= recv_len;
+        layout_scan(&scan, (const uint8_t *)buf, recv_len);
+        const char *data = buf;
+        int len = recv_len;
+        if (!begun) {
+            size_t take = MIN((size_t)len, sizeof(head) - head_len);
+            memcpy(head + head_len, data, take);
+            head_len += take;
+            data += take;
+            len -= (int)take;
+            if (head_len < sizeof(head))
+                continue;
+            fail = ota_check_head(head);
+            if (fail)
+                break;
+            if (esp_ota_begin(ota_partition, OTA_SIZE_UNKNOWN, &ota_handle) != ESP_OK) {
+                fail = "Couldn't start the update.";
+                break;
+            }
+            begun = true;
+            if (esp_ota_write(ota_handle, head, head_len) != ESP_OK) {
+                fail = "Couldn't write the update.";
+                break;
+            }
+        }
+        if (len > 0 && esp_ota_write(ota_handle, data, len) != ESP_OK) {
+            fail = "Couldn't write the update.";
+            break;
+        }
+    }
+    if (!fail && !begun)
+        fail = "The file is too short.";
+    if (!fail && layout_scan_result(&scan) != table_layout_mb()) {
+        snprintf(fail_msg, sizeof(fail_msg), "This file is for the %d MB layout, but this cluster has the %d MB layout. Use the %d MB file.",
+                 layout_scan_result(&scan), table_layout_mb(), table_layout_mb());
+        fail = fail_msg;
+    }
+    if (!fail) {
+        begun = false; // esp_ota_end frees the handle whatever the result
+        if (esp_ota_end(ota_handle) != ESP_OK)
+            fail = "The file didn't pass the integrity check.";
+    }
+    if (fail) {
+        if (begun)
+            esp_ota_abort(ota_handle);
+        flag_update_active = 0;
+        ESP_LOGE(WS_TAG, "Update failed: %s", fail);
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, fail);
+        return ESP_FAIL;
+    }
+    ota_guard_arm(running);
+    if (esp_ota_set_boot_partition(ota_partition) != ESP_OK) {
+        flag_update_active = 0;
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Couldn't switch to the new firmware.");
+        return ESP_FAIL;
+    }
 
-		// Timeout Error: Just retry
-		if (recv_len == HTTPD_SOCK_ERR_TIMEOUT) {
-			continue;
+    httpd_resp_sendstr(req, "Firmware update complete, rebooting now!\n");
 
-		// Serious Error: Abort OTA
-		} else if (recv_len <= 0) {
-			httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Protocol Error");
-            flag_update_active = 0;
-			return ESP_FAIL;
-		}
+    vTaskDelay(500 / portTICK_PERIOD_MS);
+    esp_restart();
 
-		// Successful Upload: Flash firmware chunk
-		if (esp_ota_write(ota_handle, (const void *)buf, recv_len) != ESP_OK) {
-			httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Flash Error");
-            flag_update_active = 0;
-			return ESP_FAIL;
-		}
-
-		remaining -= recv_len;
-	}
-
-	// Validate and switch to new OTA image and reboot
-	if (esp_ota_end(ota_handle) != ESP_OK || esp_ota_set_boot_partition(ota_partition) != ESP_OK) {
-			httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Validation / Activation Error");
-            flag_update_active = 0;
-			return ESP_FAIL;
-	}
-
-	httpd_resp_sendstr(req, "Firmware update complete, rebooting now!\n");
-
-	vTaskDelay(500 / portTICK_PERIOD_MS);
-	esp_restart();
-
-	return ESP_OK;
+    return ESP_OK;
 }
 
 
@@ -725,6 +912,14 @@ esp_err_t digifiz_register_uri_handler(httpd_handle_t server)
     ret = httpd_register_uri_handler(server, &set_color_scheme);
     if (ret)
         goto _ret;
+    ret = httpd_register_uri_handler(server, &api_version);
+    if (ret)
+        goto _ret;
+#ifdef DIGIFIZ_NEXT_DISPLAY
+    ret = httpd_register_uri_handler(server, &classic_gh);
+    if (ret)
+        goto _ret;
+#endif
 #ifdef DIGIFIZ_PARTITION_LAYOUT_8MB
     ret = httpd_register_uri_handler(server, &oscilloscope_dump);
     if (ret)
@@ -737,6 +932,7 @@ esp_err_t digifiz_register_uri_handler(httpd_handle_t server)
 #endif
     if (ret)
         goto _ret;
+    ota_guard_server_up(); // every page is reachable, so this build can still be updated
 _ret:
     return ret;
 }

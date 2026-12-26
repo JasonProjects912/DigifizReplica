@@ -4,7 +4,9 @@ cmake_minimum_required(VERSION 3.16)
 
 # Hardcoded firmware layout selector. Change only this value to build the
 # expanded firmware; it also becomes a preprocessor definition for the code.
-set(DIGIFIZ_PARTITION_LAYOUT_MB 4)
+if(NOT DEFINED DIGIFIZ_PARTITION_LAYOUT_MB)
+    set(DIGIFIZ_PARTITION_LAYOUT_MB 4)
+endif()
 
 if(DIGIFIZ_PARTITION_LAYOUT_MB EQUAL 4)
     set(SDKCONFIG "${CMAKE_CURRENT_LIST_DIR}/sdkconfig_4mb")
@@ -23,5 +25,8 @@ add_compile_definitions(
 list(APPEND EXTRA_COMPONENT_DIRS ../components/nvs_wifi_connect/)
 list(APPEND EXTRA_COMPONENT_DIRS components/xparam/)
 
+if(NOT DEFINED PROJECT_VER)
+    set(PROJECT_VER "remote-1.0")
+endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(Digifiz)

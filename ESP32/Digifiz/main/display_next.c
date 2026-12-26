@@ -992,7 +992,7 @@ void displayMFAClock()
         }
         else
         {
-            display.clock_digit_1 = DIGIT_NUMBER_0;
+            display.clock_digit_1 = digifiz_parameters.option_clock_12h.value ? DIGIT_NUMBER_EMPTY : DIGIT_NUMBER_0; // 12-hour: 9:41, not 09:41
             display.clock_digit_2 = number_clock[(d_clock_hours / 1) % 10];
             display.clock_digit_3 = number_clock[(d_clock_minutes / 10) % 10];
             display.clock_digit_4 = number_clock[(d_clock_minutes / 1) % 10];
@@ -1227,6 +1227,11 @@ void applyCheckEngineAction(void)
 // Set the backlight status
 void setBacklight(bool onoff) {
     backlightOff = onoff ? 1 : 0;
+}
+
+// Logo (PHL/VDO) light on the faceplate, LED 15
+void setLogoLight(bool on) {
+    display.vdo_backlight = on ? 1 : 0;
 }
 
 // Set the service display data

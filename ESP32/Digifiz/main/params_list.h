@@ -1048,6 +1048,22 @@ extern "C" {
         .value = 5, \
         .max = 400, \
     ) \
+    PARAM(  \
+        U8, \
+        option_clock_12h, \
+        .p_name = "12-hour clock", \
+        .p_info = "Show the clock as 1:00-12:59 instead of 0:00-23:59",\
+        .value = 0, \
+        .max = 1, \
+    ) \
+    PARAM(  \
+        U8, \
+        option_logo_light, \
+        .p_name = "Logo light", \
+        .p_info = "Light the logo (PHL/VDO) on the faceplate",\
+        .value = 1, \
+        .max = 1, \
+    ) \
     NEXT_BLOCK_COLOR_ALERT_PARAMS(PARAM) \
     PARAM( \
         U8, \
