@@ -1,6 +1,6 @@
 # Digifiz Remote change log
 
-Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. This file lists every version. All of them were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
+Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. Three versions are published: 1.0, 1.2.9 and 1.4.0. All were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
 
 Settings and the odometer carry over from stock firmware. Every new input, warning and display option is off until you turn it on.
 
@@ -14,80 +14,75 @@ Settings and the odometer carry over from stock firmware. Every new input, warni
 | 1.2.9 | 8 MB | `remote-v1.2.9-8mb` | `main` | DigifizReplica 254e421 | Yes |
 | 1.0 | 4 MB | `remote-v1.0` | `main` | DigifizReplica 254e421 | Yes |
 
-Each release has the OTA file (`digifiz-next-remote-<version>-<layout>.bin`), the patch against the upstream base, and `SHA256SUMS.txt`. The 1.4.0 release also has the stock images to go back to and `blank-otadata.bin` for a wired recovery. The 1.0 and 1.2.9 files were rebuilt from their tagged source on December 26, 2026, with ESP-IDF v5.2.1.
+Each release has the OTA file (`digifiz-next-remote-<version>-<layout>.bin`), the patch against the upstream base, and `SHA256SUMS.txt`. The 1.4.0 release also has the stock images to go back to and `blank-otadata.bin` for a wired recovery. The 1.4.0 files were built on December 24, 2026; the 1.0 and 1.2.9 files were rebuilt from their tagged source on December 26, 2026. All use ESP-IDF v5.2.1.
 
-The other versions below shipped as builds during development, but their exact source wasn't kept, so they have no tag or files. Their changes are all in the 1.2.9 and 1.4.0 source.
-
-## 1.4.0, rebuilt (December 24, 2026)
-
-Same version number, replacing the first 1.4.0 files.
-
-- **Outside temperature card** in the Remote: pick the sensor (MK1/MK2 171 919 379 A, MK3 357 919 379 A, MK4 and later 1J0 919 379 A), see what each would read, and calibrate to a thermometer. A second calibration at least 18 °F apart also sets the sensor's curve. Off by default.
-- Firmware reports the outside temperature sensor's resistance live (`remote_status` v7, `"ar"`).
-- Settings changed from the Remote (`/set_param`) take effect at once. Stock applied sensor settings only at the next key-on.
-- The outside temperature reading restarts from the sensor when its calibration changes.
-- Fixed a stock bug: `processFirstAmbientTemperature()` stored 1/T instead of degrees, so the reading started near 0 °C at every key-on.
-- Command line buttons in the Remote: About (`about 0`), sensor resistances (`ntc_r 0`) and raw inputs (`adc 0`); Enter sends.
+Each entry lists everything added since the published version before it. Development builds in between weren't kept, so their changes are listed under the version that first published them.
 
 ## 1.4.0
 
-- **Optional wideband input** on ADC Exp. pin 2 or 4, with the AEM X-Series Inline (30-0310) calibration built in.
+Adds, since 1.2.9:
+
+**Boost input (optional)**
+
+- Boost input on ADC Exp. pin 2 or 4, for a boost gauge's 0–5 V output through a 10 kΩ / 15 kΩ divider (see the [wiring guide](Docs/DigifizRemote/boost-and-wideband-wiring.md)).
+- Live boost, peak boost with its rpm, all-time peak, overboost count and time in boost, kept through key-off. `boost_reset` command.
+- MFA boost page after outside temperature (`b7.45`: psi with Miles on, bar with it off), with the "b" optional.
+- Overboost warning: the MFA switches to the boost page and flashes it in the warning colour.
+- Remote: Boost card with input pin, calibration and zero, live boost and pin voltage, peaks, and a boost column in the drive log.
+
+**Wideband input (optional)**
+
+- Wideband input on ADC Exp. pin 2 or 4, with the AEM X-Series Inline (30-0310) calibration built in.
 - MFA wideband page after the boost page: AFR with Miles on (`14.70`), lambda with Miles off (`L1.00`), dashes while the sensor warms up or reports a fault.
 - Lean-under-boost warning, checked ahead of overboost, and the leanest reading under boost with its boost and rpm. `wb_reset` command.
-- Remote: Wideband card and an AFR or lambda column in the drive log. `remote_status` v6.
+- Remote: Wideband card and an AFR or lambda column in the drive log.
 
-## 1.3.1
+**Outside temperature**
 
-- `remote_status` v5 reports the exact digits the cluster lights, so the live view matches it digit for digit, MFA flashing included. Lamps the cluster can't report are drawn as outlines.
-- Optional "b" on the MFA boost page.
-- Overboost switches the MFA to the boost page and flashes it in the warning colour instead of flashing the tach.
+- Remote: Outside temperature card. Pick the sensor (MK1/MK2 171 919 379 A, MK3 357 919 379 A, MK4 and later 1J0 919 379 A), see what each would read, and calibrate to a thermometer. A second calibration at least 18 °F apart also sets the sensor's curve. Off by default.
+- The firmware reports the sensor's resistance live, and the reading restarts from the sensor when its calibration changes.
+- Fixed a stock bug: `processFirstAmbientTemperature()` stored 1/T instead of degrees, so the reading started near 0 °C at every key-on.
 
-## 1.3.0
+**Live view and settings**
 
-- **Optional boost input** on ADC Exp. pin 2 or 4, for a boost gauge's 0–5 V output through a 10 kΩ / 15 kΩ divider (see the [wiring guide](Docs/DigifizRemote/boost-and-wideband-wiring.md)).
-- Live boost, peak boost with its rpm, all-time peak, overboost count and time in boost, kept through key-off. `boost_reset` command.
-- MFA boost page after outside temperature (`b7.45`: psi with Miles on, bar with it off) and an overboost warning.
-- Remote: Boost card with input pin, calibration and zero, live boost and pin voltage, peaks, and a boost column in the drive log.
+- The live view copies the exact digits the cluster lights, MFA flashing included. Lamps the cluster can't report are drawn as outlines.
 - The Colour theme and Style builder drawings follow the cluster.
+- Settings changed from the Remote (`/set_param`) take effect at once. Stock applied sensor settings only at the next key-on.
+- Command line buttons: About (`about 0`), sensor resistances (`ntc_r 0`) and raw inputs (`adc 0`); Enter sends.
+- `remote_status` v7 (adds boost, wideband, the lit digits and the outside temperature sensor's resistance).
 - Decimal point fix.
 
 ## 1.2.9
 
-- Live view: a drawing of the cluster as it is now, at 2, 5 or 10 updates a second.
+Adds, since 1.0:
 
-## 1.2.8
-
-- Curved cluster face in the Style builder.
-
-## 1.2.7
-
-- Tach colour zones in the Style builder, set from the rev limiter.
-
-## 1.2.6
-
-- Bluetooth turned off: it took 138 KB of flash and nothing used it. Flash space cleanup (USB error messages, the error-name table, Enterprise Wi-Fi, the Wi-Fi page compressed). The 4 MB build went from 22.4 KB free to 236 KB free. See [where the 4 MB space goes](Docs/DigifizRemote/flash-space-4mb.md).
-
-## 1.2.5
-
-- Coolant bar colour zones.
-
-## 1.2.3
-
-- A cluster-type and layout tag in every image (`DFZ-DISPLAY-NEXT`, `DFZ-LAYOUT-4MB` or `DFZ-LAYOUT-8MB`). The firmware and the Remote both refuse a file that doesn't match the cluster.
-
-## 1.2.2
-
-- Fix for new Remote cards that stayed hidden.
-
-## 1.2
+**Live data**
 
 - `remote_status`: one request reports readings, switches and lamps.
 - Live readings with no-signal detection for an open or shorted sender, peaks for each drive, and a drive log saved as a spreadsheet.
+- Live view: a drawing of the cluster as it is now, at 2, 5 or 10 updates a second.
+
+**Checks**
+
 - Wiring check that lights each switch and lamp as you flip it, and a display test.
+- A cluster-type and layout tag in every image (`DFZ-DISPLAY-NEXT`, `DFZ-LAYOUT-4MB` or `DFZ-LAYOUT-8MB`). The firmware and the Remote both refuse a file that doesn't match the cluster.
+
+**Driving**
+
 - Trip computer for both MFA memories, fuel log with real mpg and range left, service reminders by mileage and a speed warning.
-- Beeper switch for low oil pressure, optional overheat beep with a test button (`beep_test`).
-- Parked light show that turns itself off when the engine runs.
 - Engine size and a calibration percentage for the economy estimate.
+- Beeper switch for low oil pressure, and an optional overheat beep with a test button (`beep_test`).
+
+**Look**
+
+- Coolant bar colour zones, and tach colour zones set from the rev limiter.
+- Curved cluster face in the Style builder.
+- Parked light show that turns itself off when the engine runs.
+
+**Space and fixes**
+
+- Bluetooth turned off: it took 138 KB of flash and nothing used it. Flash space cleanup (USB error messages, the error-name table, Enterprise Wi-Fi, the Wi-Fi page compressed). The 4 MB build went from 22.4 KB free to 236 KB free. See [where the 4 MB space goes](Docs/DigifizRemote/flash-space-4mb.md).
+- Fix for new Remote cards that stayed hidden.
 
 ## 1.0
 

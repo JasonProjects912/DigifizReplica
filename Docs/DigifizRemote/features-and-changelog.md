@@ -76,22 +76,12 @@ The Remote is a phone control panel for the cluster. On stock firmware it runs a
 
 ## Change log
 
-All releases were built in December 2026. Only releases that added or fixed something you can see are listed.
+All three published versions were built in December 2026. Each row lists everything added since the version before it.
 
 | Version | What changed |
 | --- | --- |
-| 1.4.0 (rebuilt) | Outside temperature card: sensor picker, live resistance, calibration to a thermometer. Settings from the Remote apply at once. Outside temperature no longer starts from 0 °C at key-on. Command line buttons |
-| 1.4.0 | Optional wideband input: MFA AFR or lambda page, warm-up and fault detection, lean-under-boost warning, leanest reading, Wideband card, drive-log column |
-| 1.3.1 | Live view copies the cluster’s exact digits; lamps the cluster can’t report drawn as outlines; b switch for the boost page; overboost flashes the MFA instead of the tach |
-| 1.3.0 | Optional boost input: MFA boost page, peaks and stats kept through key-off, overboost warning, Boost card, drive-log column. Theme and Style builder drawings follow the cluster. Decimal point fix |
-| 1.2.9 | Live view: a drawing of the cluster as it is now |
-| 1.2.8 | Curved cluster face in the Style builder |
-| 1.2.7 | Tach zones in the Style builder, starting from the rev limiter |
-| 1.2.6 | Bluetooth turned off and flash space cleaned up |
-| 1.2.5 | Coolant bar zones |
-| 1.2.3 | Cluster-type and layout tag in each file; the firmware and the Remote both refuse the wrong file |
-| 1.2.2 | Fix for new cards that stayed hidden |
-| 1.2 | Live readings with no-signal detection, peaks, drive log, wiring check, display test, trip computer, fuel log with mpg and range, service reminders, speed warning, beeper switch, overheat beep, parked light show, economy settings |
+| 1.4.0 | Optional boost input: MFA boost page, peaks and stats kept through key-off, overboost warning that flashes the MFA, Boost card, drive-log column. Optional wideband input: MFA AFR or lambda page, warm-up and fault detection, lean-under-boost warning, leanest reading, Wideband card, drive-log column. Outside temperature card: sensor picker, live resistance, calibration to a thermometer, and the stock key-on bug fixed. Live view copies the cluster's exact digits. Settings from the Remote apply at once. Command line buttons. Decimal point fix |
+| 1.2.9 | Live readings with no-signal detection, peaks, drive log and the live view. Wiring check, display test, and a cluster-type and layout check on every install. Trip computer, fuel log with mpg and range, service reminders, speed warning, economy settings, beeper switch, overheat beep. Coolant and tach colour zones, curved cluster face in the Style builder, parked light show. Bluetooth turned off to free flash space. Fix for cards that stayed hidden |
 | 1.0 | First Remote firmware: Remote built in at 192.168.4.1, original page at /classic, 12-hour clock, logo light switch, colour themes, checked install with backup, fallback after 5 failed starts, overlong-command fix |
 | Before 1.0 | The Remote as a Safari bookmark on stock firmware, with an installer page and demo, backup and restore, coolant warning, gear flash and low-fuel colour |
 
