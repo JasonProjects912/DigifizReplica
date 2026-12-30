@@ -2,6 +2,8 @@
 
 This branch adds Digifiz Remote to the Digifiz Next firmware. Digifiz Remote is a phone control panel served by the cluster itself. The branch is built on `main` at 254e421 (December 23, 2026), so it merges without conflicts. Take all of it, or only the commits you want.
 
+**Latest (December 29, 2026):** commit 7 adds an optional fast log for tuning, off by default, and a laptop layout for the Remote. It's the last commit, so it's easy to leave out. Details are under [What it adds](#what-it-adds) and [`/api/flog`](#apiflog-commit-7).
+
 Digifiz Remote was written for a Digifiz Next MK3 (4 MB layout) by an owner, Jason (GitHub: JasonProjects912), and it has been running on that cluster since December 2026. Owners can also run it as a bookmark in Safari or Chrome on stock firmware.
 
 ## Commits
