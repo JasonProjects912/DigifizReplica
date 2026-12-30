@@ -14,7 +14,7 @@ Digifiz Remote was written for a Digifiz Next MK3 (4 MB layout) by an owner, Jas
 | 2 | Add Digifiz Remote to the Digifiz Next firmware | Needs 1 |
 | 3 | Add Digifiz Remote guides and these notes | Docs only |
 | 4 | Optional: turn off Bluetooth to make room in the 4 MB layout | Needs 2. Drop it to keep Bluetooth |
-| 5–6 | Notes: tested on real clusters | Docs only |
+| 5–6, 8 on | Notes: what's been tested, and pointers to new commits | Docs only |
 | 7 | Optional fast log for tuning, and a laptop layout for the Remote | Needs 2, and in the 4 MB layout also 4: with Bluetooth on the 4 MB build was already within 4.3 KB of full, and this adds about 13 KB. Drop it to leave the fast log out |
 
 Every commit has been built. What was built and tested is under "What's been tested", below.
