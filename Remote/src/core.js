@@ -20,7 +20,7 @@ function DR(env) {
     bIn: /^boost input$/i, bLo: /^boost mv at 0 psi$/i, bHi: /^boost mv at full scale$/i, bFs: /^boost full scale psi x10$/i, bWarn: /^overboost psi x10$/i, bLetter: /^boost page b$/i,
     wIn: /^wideband input$/i, wLo: /^wideband mv at low end$/i, wHi: /^wideband mv at high end$/i, wAlo: /^wideband afr at low end x100$/i,
     wAhi: /^wideband afr at high end x100$/i, wLean: /^lean warning afr x100$/i, wLeanB: /^lean warning above boost psi x10$/i,
-    aB: /^air thermistor beta$/i, aR: /^air default resistance$/i
+    aB: /^air thermistor beta$/i, aR: /^air default resistance$/i, fl: /^fast log$/i
   };
   [['cool', 'coolant'], ['oil', 'oil mfa'], ['fuel', 'fuel'], ['spdw', 'speed']].forEach(function (a) {
     [['Mode', 'color mode'], ['Thr', 'alert threshold'], ['Hys', 'alert hysteresis'], ['R', 'alert r'], ['G', 'alert g'], ['B', 'alert b']]
@@ -81,6 +81,12 @@ function DR(env) {
     'button.big{min-height:64px;font-size:18px}button:disabled{opacity:.45}' +
     'label.btn{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;background:#262b2f;border:1px solid #343a3f;border-radius:12px;min-height:50px;padding:10px 12px;cursor:pointer}label.btn:active{background:#30363b}' +
     '.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.themes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:70px;font-weight:600}.sbr{padding:9px 0 10px;border-top:1px solid var(--line)}.sbr>span{display:block;font-size:14px;color:var(--mut);margin-bottom:7px}.sbd{display:flex;gap:8px;flex-wrap:nowrap}.sbd button{width:30px;height:30px;min-height:0;padding:0;flex:0 0 30px;border-radius:50%;background:var(--c);border:2px solid #2a2f33}.sbd button.off{background:linear-gradient(135deg,transparent 44%,#8a9298 44%,#8a9298 56%,transparent 56%),#000;border-color:#4a5156}.sbd button.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}.cus{position:relative;width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);border:2px solid #2a2f33}.cus.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}.cus input{opacity:0;position:absolute;inset:0;width:100%;height:100%;padding:0;border:0}.face{display:block;width:100%;margin:10px 0 4px;border-radius:12px;background:#050606}.trips{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trip{background:#0f1214;border:1px solid #2a2f33;border-radius:12px;padding:10px 12px}.trip.on{border-color:var(--acc)}.trip b{display:block;margin-bottom:6px}.trip div{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}.trip span{color:var(--mut)}.wr{display:flex;justify-content:space-between;align-items:center;min-height:40px;border-top:1px solid var(--line);font-size:15px}.wr i{font-style:normal;font-size:13px;padding:3px 10px;border-radius:999px;background:#22272b;color:var(--mut)}.wr i.on{background:var(--ok);color:#06210f}.wr i.on.al{background:var(--acc);color:#2a1600}.wr.hit{background:rgba(255,163,26,.12)}.fl,.sv{border-top:1px solid var(--line);padding:9px 0;font-size:14px}.fl{display:flex;justify-content:space-between}.sv .g3{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}.sv label{font-size:12px;color:var(--mut)}.sv input{min-height:40px;font-size:15px}input.hue{-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;margin:14px 0;background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)}input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #222}input.hue:disabled{opacity:.35}.tile .bad{color:var(--bad);font-size:15px}.fws{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;min-height:56px;border-top:1px solid var(--line)}.fws>span{width:26px;height:26px;border-radius:50%;background:#22272b;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}.fws.done>span{background:var(--ok);color:#06210f}.fws small{display:block;color:var(--mut);font-size:13px}.fws button{width:auto;min-height:44px;padding:0 16px}.themes button.wide{grid-column:span 3;flex-direction:row;gap:12px;min-height:56px}.themes button.wide small{display:block;font-weight:400;opacity:.75;font-size:12px}.themes button i{display:block;width:22px;height:22px;border-radius:50%;box-shadow:0 0 12px}.themes button.sel{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}' +
+    '.flmap{width:100%;table-layout:fixed;border-collapse:collapse;font:12px/1.2 "SF Mono",ui-monospace,Menlo,monospace;margin-top:8px;font-variant-numeric:tabular-nums}.flmap th{color:var(--mut);font-weight:500;padding:4px 2px;text-align:center}.flmap td{text-align:center;padding:5px 1px;border:1px solid var(--bg);border-radius:4px;background:#14171a;color:#59626a}.flmap td small{display:block;font-size:9px;opacity:.7}.flmap td.fr{background:#123a5c;color:#cfe6ff}.flmap td.fg{background:#14452a;color:#c9f5d9}.flmap td.fy{background:#5a4210;color:#ffe2a8}.flmap td.fx{background:#5c1914;color:#ffd2cc}.flmap th.rp{text-align:right;padding-right:6px;width:40px}.fllg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}.fllg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}' +
+    '#fastChart{display:none;width:100%;height:250px;margin-top:10px;border-radius:12px;background:#0b0d0e;border:1px solid var(--line)}' +
+    '#fastPulls .pl{font-size:14px;padding:7px 0;border-top:1px solid var(--line)}#fastPulls .pl:first-of-type{border-top:0}#fastKeys{display:none}#fastOpt{margin-top:12px}' +
+    '#dr.wide{max-width:1468px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:flex-start}#dr.wide .wtop{flex:1 0 100%}#dr.wide .wcol{flex:1 1 0;min-width:0}' +
+    '@media (min-width:1100px){header{padding-left:max(16px,calc(50vw - 722px));padding-right:max(16px,calc(50vw - 722px))}' +
+      '#savebar div{max-width:1444px}#fastCard.rec #fastChart{display:block}#fastKeys{display:block}.flmap{max-width:760px}}' +
     '.prog{height:10px;border-radius:6px;background:#262b2f;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}' +
     '.fh{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}#rsList{font-size:14px;color:var(--mut);margin:6px 0 0}#rsList div{border-top:1px solid var(--line);padding:6px 0}' +
     '.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}' +
@@ -127,6 +133,27 @@ function DR(env) {
       '<p class="mut" id="pkNote">Peaks count while Live readings, the wiring check or a recording is on.</p>' +
       '<div class="g2" style="margin-top:10px"><button data-a="pkReset">Reset peaks</button><button class="p" data-a="logGo" id="logB">Start recording</button></div>' +
       '<div class="res" id="logRes">Records a reading about twice a second and saves it as a spreadsheet (CSV). Keep the screen on and this page open.</div></section>' +
+    '<section class="c" id="fastCard" style="display:none"><h2>Fast log</h2>' +
+      '<p class="mut" id="fastOld" style="display:none">Needs Digifiz Remote firmware 1.5.0 or later. It records about 100 readings a second of rpm, speed, boost and AFR for tuning.</p><div id="fastMain">' +
+      '<div class="row"><span>Fast log<small>About 100 readings a second of rpm, speed, boost and AFR, for tuning</small></span><label class="sw"><input type="checkbox" id="fastSw"><span></span></label></div>' +
+      '<p class="mut" id="fastOff">Off. When it\u2019s on, the cluster keeps the last 30 seconds in its memory (not its flash) for this card to save. It uses about 48 KB of the cluster\u2019s RAM.</p>' +
+      '<div id="fastSet"><div class="g2"><button class="p" data-a="fastGo" id="fastB">Start fast recording</button><button data-a="fastLast" id="fastLastB">Save last 30 s</button></div>' +
+      '<canvas id="fastChart" role="img" aria-label="Live rpm, boost and AFR for the last 20 seconds"></canvas>' +
+      '<div class="res" id="fastRes">Record a whole drive, or tap Save last 30 s right after a pull. The file is a spreadsheet (CSV) with the calibration written at the top.</div>' +
+      '<div id="fastPulls"></div>' +
+      '<details id="fastOpt"><summary>Recording options</summary>' +
+        '<label class="f" for="fastChip" style="margin-top:0">Chip or tune</label><input id="fastChip" type="text" maxlength="40" autocomplete="off" placeholder="e.g. ABA stage 1 v3">' +
+        '<label class="f" for="fastNotes">Notes</label><input id="fastNotes" type="text" maxlength="120" autocomplete="off" placeholder="e.g. 91 octane, cold morning">' +
+        '<p class="mut">Both go at the top of the file, and the chip or tune goes in its name too.</p>' +
+        '<label class="f" for="fastKeep">Save</label><select id="fastKeep"><option value="drive">The whole drive</option><option value="pulls">Just the pulls</option></select>' +
+        '<label class="f" for="fastThr">A pull is boost above (<span id="fastThrU">psi</span>)</label><input id="fastThr" type="number" inputmode="decimal" step="0.1" min="0.3">' +
+        '<p class="mut" id="fastThrN"></p>' +
+        '<label class="f" for="fastDelay">AFR delay for the map (ms)</label><input id="fastDelay" type="number" inputmode="numeric" step="10" min="0" max="1000">' +
+        '<p class="mut">The wideband sees exhaust a moment after it leaves the engine, so its reading is a little late. This moves each AFR reading back to the rpm and boost it came from. To find it, look in a log for a sharp rise in boost and see how much later the AFR moves. 0 leaves the map as read; the file always has the AFR as read.</p>' +
+        '<div class="row" id="fastFileRow" style="display:none"><span>Write to a file as it records<small>On a computer in Chrome or Edge. You pick the file when you tap Start</small></span><label class="sw"><input type="checkbox" id="fastFile"><span></span></label></div>' +
+        '<p class="mut" id="fastKeys">While recording, press the space bar or M to mark a moment. On a phone, tap Mark.</p>' +
+      '</details></div>' +
+      '<div class="res" id="fastPend" style="display:none"></div><div id="fastMap"></div></div></section>' +
     '<section class="c" id="bstCard"><h2>Boost</h2>' +
       '<div class="row"><span>Boost input<small>A boost gauge\u2019s analog output, through a divider, on the ADC Exp. plug</small></span><label class="sw"><input type="checkbox" id="bstSw"><span></span></label></div>' +
       '<p class="mut" id="bstOff">Off, and nothing changes on the cluster. Turn it on once the gauge output is wired to the ADC Exp. plug through a divider (the pin must stay under 3.3 V).</p><div id="bstSet">' +
@@ -353,7 +380,34 @@ function DR(env) {
     $('#tankU').textContent = u.gal ? 'gallons' : 'liters'; $('#tankIn').placeholder = u.gal ? 'e.g. 14.5' : 'e.g. 55';
     var sv = $('#spdShown'); if (!sv.dataset.touched) sv.value = u.mi ? 60 : 100;
     calcSpd(); calcRpm();
+    wideLayout();
   }
+  // Laptop layout: on a wide window the cards go into two or three columns, packed by height when the page
+  // loads (and again only if the window changes width or a card appears or goes), so a card that grows later
+  // only pushes its own column down. The fast log goes full width on top. Phones keep the single column.
+  var WL = null, WL_CARDS = null;
+  function wideLayout(force) {
+    var dr = $('#dr'); if (!WL_CARDS) WL_CARDS = [].slice.call(dr.children);
+    var w = window.innerWidth, n = w >= 1600 ? 3 : w >= 1100 ? 2 : 1;
+    var vis = n > 1 ? WL_CARDS.map(function (c) { return c.style.display === 'none' ? 0 : 1; }).join('') : '';
+    if (!force && WL && WL.n === n && WL.vis === vis) return;
+    var y = window.scrollY;
+    WL_CARDS.forEach(function (c) { dr.appendChild(c); });
+    [].slice.call(dr.querySelectorAll('.wcol,.wtop')).forEach(function (e) { e.parentNode.removeChild(e); });
+    dr.classList.toggle('wide', n > 1); WL = { n: n, vis: vis };
+    if (n > 1) {
+      var top = document.createElement('div'), cols = [];
+      top.className = 'wtop'; dr.appendChild(top); top.appendChild($('#fastCard'));
+      for (var i = 0; i < n; i++) { var d = document.createElement('div'); d.className = 'wcol'; dr.appendChild(d); cols.push(d); }
+      WL_CARDS.forEach(function (c) {
+        if (c.id === 'fastCard') return;
+        var k = 0; for (var j = 1; j < n; j++) if (cols[j].offsetHeight < cols[k].offsetHeight) k = j;
+        cols[k].appendChild(c);
+      });
+    }
+    window.scrollTo(0, y);
+  }
+  var wlT; window.addEventListener('resize', function () { clearTimeout(wlT); wlT = setTimeout(function () { wideLayout(); }, 150); });
 
   function loadParams() {
     return env.params().then(function (j) {
@@ -428,7 +482,7 @@ function DR(env) {
   function statProbe() { return stat().then(function (o) { ST = o; onStat(o); render(); slowPoll(); }, function () { ST = false; render(); slowPoll(); }); }
   function poll() {
     clearTimeout(pollT);
-    if (!ST || d.hidden || !(liveOn || wireOn || LOG.on)) return slowPoll();
+    if (!ST || d.hidden || !(liveOn || wireOn || LOG.on || FL.on)) return slowPoll();
     clearTimeout(SP.t); var t0 = Date.now();
     stat().then(function (o) { ST = o; onStat(o); pollT = setTimeout(poll, Math.max(0, (liveOn ? 1000 / lvRate() : 450) - (Date.now() - t0))); }, function () { pollT = setTimeout(poll, 1500); });
   }
@@ -443,6 +497,7 @@ function DR(env) {
     $('#liveNote').textContent = nb.length ? 'No signal from the ' + nb.join(', ') + ' sender: the wire is open or shorted, or nothing is connected.' : '';
     if (liveOn || wireOn || LOG.on) pkAdd(o);
     if (LOG.on && Date.now() - (LOG.lt || 0) >= 440) { LOG.lt = Date.now(); logAdd(o); }
+    if (FL.on) fastTemp(o);
     lvSet(o);
     if (wireOn) wireDraw(o);
     tripDraw(o);
@@ -491,11 +546,456 @@ function DR(env) {
     $('#logRes').textContent = (pre || '') + 'Saved ' + LOG.rows.length + ' readings as ' + nm + '.';
   }
 
+  // ---- Fast log (firmware 1.5.0). The cluster keeps ~100 readings a second in RAM (GET /api/flog);
+  // this page downloads them as they come, saves to IndexedDB as it goes, and writes a CSV on Stop
+  // (or, on a computer in Chrome or Edge, straight to a file as it records). It also numbers pulls,
+  // takes marks, and draws a live chart and an AFR map.
+  var FL = { on: false }, FLP = null, FLW = null, FLX = null; // FLP: an unsaved recording found at start; FLX: /api/flog answers
+  var FL_SB = 16, FL_MAX = 400, FL_PRE = 3000, FL_POST = 2000, FL_MIN = 1000, FL_GAP = 1000, FL_LAG = 4500, FL_CUT = 16.5;
+  var flOptDone = false;
+  function fastFw() { return !!key('fl'); }
+  function fastFileOk() { return typeof window.showSaveFilePicker === 'function'; }
+  function fastShow() {
+    var fw = fastFw(), old = !fw && !!(ST && ST.v >= 6);
+    $('#fastCard').style.display = fw || old || FLP ? '' : 'none';
+    $('#fastCard').classList.toggle('rec', !!FL.on);
+    $('#fastOld').style.display = old ? '' : 'none'; $('#fastMain').style.display = fw || FLP ? '' : 'none';
+    if (!fw) { $('#fastSw').closest('.row').style.display = 'none'; $('#fastOff').style.display = 'none'; $('#fastSet').style.display = 'none'; return; }
+    var on = val('fl') === 1; $('#fastSw').closest('.row').style.display = '';
+    $('#fastSw').checked = on; $('#fastOff').style.display = on ? 'none' : ''; $('#fastSet').style.display = on || FL.on ? '' : 'none';
+    fastOptLoad();
+    var u = U(), boost = val('bIn') > 0, k = $('#fastKeep');
+    $('#fastThrU').textContent = u.mi ? 'psi' : 'bar';
+    k.options[1].disabled = !boost; if (!boost && k.value === 'pulls') k.value = 'drive';
+    $('#fastThrN').textContent = boost ? 'Each pull is numbered in the file, with 3 seconds before it and 2 after. It counts once boost has been above this for a second.' :
+      'Pulls are found from boost, so they need the boost input turned on.';
+    $('#fastFileRow').style.display = fastFileOk() ? '' : 'none';
+  }
+  // Recording options, kept on this phone or computer
+  function fastOptLoad() {
+    if (flOptDone) return; flOptDone = true;
+    var u = U(), thr = parseFloat(store('dr_fl_thr')); if (!(thr > 0)) thr = 2;
+    $('#fastChip').value = store('dr_fl_chip') || ''; $('#fastNotes').value = store('dr_fl_notes') || '';
+    $('#fastKeep').value = store('dr_fl_keep') === 'pulls' ? 'pulls' : 'drive';
+    $('#fastThr').value = u.mi ? thr.toFixed(1) : (thr * PSI_BAR).toFixed(2);
+    $('#fastDelay').value = String(Math.max(0, Math.min(1000, parseInt(store('dr_fl_delay'), 10) || 0)));
+    $('#fastFile').checked = store('dr_fl_file') === '1';
+  }
+  function fastOpts() {
+    var u = U(), t = parseFloat($('#fastThr').value), thr = t > 0 ? (u.mi ? t : t / PSI_BAR) : 2;
+    return { chip: $('#fastChip').value.trim().slice(0, 40), notes: $('#fastNotes').value.trim().slice(0, 120), keep: $('#fastKeep').value === 'pulls' && val('bIn') > 0 ? 'pulls' : 'drive',
+      thr: Math.max(0.3, thr), delay: Math.max(0, Math.min(1000, Math.round(+$('#fastDelay').value || 0))) };
+  }
+  function fastOptSave() {
+    var o = fastOpts();
+    store('dr_fl_chip', o.chip); store('dr_fl_notes', o.notes); store('dr_fl_keep', $('#fastKeep').value); store('dr_fl_thr', String(o.thr));
+    store('dr_fl_delay', String(o.delay)); store('dr_fl_file', $('#fastFile').checked ? '1' : '0');
+  }
+  ['#fastChip', '#fastNotes', '#fastKeep', '#fastThr', '#fastDelay', '#fastFile'].forEach(function (s) { $(s).addEventListener('change', fastOptSave); });
+
+  function fastParse(buf) {
+    var v = new DataView(buf);
+    if (buf.byteLength < 24 || v.getUint32(0, true) !== 0x314c4644) throw new Error('flog'); // "DFL1"
+    var h = { head: v.getUint32(4, true), first: v.getUint32(8, true), count: v.getUint16(12, true), cap: v.getUint16(14, true),
+      sb: v.getUint16(16, true), flags: v.getUint16(18, true), heap: v.getUint32(20, true) };
+    if (h.sb !== FL_SB || buf.byteLength < 24 + h.count * FL_SB) throw new Error('flog');
+    h.data = new Uint8Array(buf.slice(24, 24 + h.count * FL_SB));
+    FLX = true; return h;
+  }
+  function fastGet(from, max) { return env.flog(from, max).then(fastParse); }
+  // One 16-byte reading. dec keeps the time running on if the cluster restarts mid-drive.
+  function fastDec(dec, v, o) {
+    var t = v.getUint32(o, true);
+    if (dec.prev != null && t < dec.prev) dec.add += dec.prev - t + 10;
+    dec.prev = t;
+    var b = v.getInt16(o + 8, true), a = v.getUint16(o + 10, true);
+    return { t: t + dec.add, rpm: v.getUint16(o + 4, true), spd: v.getUint16(o + 6, true) / 10, bp: b === -32768 ? null : b / 100,
+      af: a ? a / 100 : null, bmv: v.getUint16(o + 12, true), w: v.getUint16(o + 14, true) };
+  }
+  function fastEach(parts, f) {
+    var dec = { prev: null, add: 0 };
+    parts.forEach(function (p) { var v = new DataView(p.buffer, p.byteOffset, p.byteLength), n = p.byteLength / FL_SB; for (var i = 0; i < n; i++) f(fastDec(dec, v, i * FL_SB)); });
+  }
+  // Pulls: boost above the threshold for at least a second; a dip of under a second (a shift) stays in the same pull
+  function pullNew(thr) { return { thr: thr, act: false, list: [], cur: null }; }
+  function pullStep(P, r) {
+    if (r.bp != null && r.bp >= P.thr) {
+      if (!P.act) { P.act = true; P.st = r.t; P.s = { r0: r.rpm, r1: r.rpm, pk: r.bp, pkr: r.rpm, ln: null }; P.cur = null; }
+      P.lb = r.t; var s = P.s;
+      if (r.rpm > s.r1) s.r1 = r.rpm; if (r.bp > s.pk) { s.pk = r.bp; s.pkr = r.rpm; } if (r.af != null && (s.ln == null || r.af > s.ln)) s.ln = r.af;
+      if (!P.cur && P.lb - P.st >= FL_MIN) { P.cur = { n: P.list.length + 1, st: P.st, t0: P.st - FL_PRE, t1: 0, s: s }; P.list.push(P.cur); }
+      if (P.cur) { P.cur.t1 = P.lb + FL_POST; P.cur.dur = P.lb - P.st; }
+    } else if (P.act && r.t - P.lb >= FL_GAP) { P.act = false; P.cur = null; }
+  }
+  // Walkers over pulls, marks and temperatures for rows in time order
+  function pullAt(w, t) { var l = w.a; while (w.i < l.length && l[w.i].t1 < t) w.i++; return w.i < l.length && l[w.i].t0 <= t ? l[w.i].n : 0; }
+  function markAt(w, t) { var m = []; while (w.i < w.a.length && w.a[w.i].t <= t) m.push(w.a[w.i++].n); return m.join(' '); }
+  function tmpAt(w, t) { while (w.i < w.a.length && w.a[w.i][0] <= t) w.v = w.a[w.i++]; return w.v || w.a[0] || null; }
+  function fastRowCsv(r, t0, u, tv, pull, mark) {
+    var tc = function (c) { return c == null ? '' : u.f ? Math.round(c * 9 / 5 + 32) : Math.round(c); }, w = r.w;
+    return ((r.t - t0) / 1000).toFixed(3) + ',' + r.rpm + ',' + r.spd.toFixed(1) + ',' +
+      (r.bp == null ? '' : u.mi ? r.bp.toFixed(2) : (r.bp * PSI_BAR).toFixed(3)) + ',' + (r.af == null ? '' : r.af.toFixed(2)) + ',' + (r.af == null ? '' : (r.af / 14.7).toFixed(3)) + ',' +
+      r.bmv + ',' + (w & 4095) + ',' + ((w >> 12) & 3) + ',' + ((w >> 14) & 1) + ',' + ((w >> 15) & 1) + ',' +
+      (tv ? tc(tv[1]) + ',' + tc(tv[2]) + ',' + tc(tv[3]) : ',,') + ',' + (pull || '') + ',' + (mark || '') + '\n';
+  }
+  function fastBst(p, u) { return u.mi ? p.toFixed(1) + ' psi' : (p * PSI_BAR).toFixed(2) + ' bar'; }
+  function fastAfr(a, u) { return u.mi ? 'AFR ' + a.toFixed(1) : '\u03bb ' + (a / 14.7).toFixed(2); }
+  function fastHead(log, u) {
+    var o = log.opts || {}, h = ['# Digifiz Remote fast log\n', '# recorded: ' + (log.t0 ? new Date(log.t0) : new Date()).toString() + '\n'];
+    (log.meta || []).forEach(function (m) { h.push('# ' + m[0] + ': ' + m[1] + '\n'); });
+    if (o.chip) h.push('# chip or tune: ' + o.chip + '\n');
+    if (o.notes) h.push('# notes: ' + o.notes + '\n');
+    if (log.kind !== 'last') h.push('# saved: ' + (o.keep === 'pulls' ? 'just the pulls' : 'the whole drive') + '\n');
+    if (o.thr) h.push('# pulls: boost above ' + fastBst(o.thr, u) + ' for at least 1 s (a dip under 1 s stays in the same pull), with 3 s before and 2 s after, numbered in the pull column\n');
+    h.push('# AFR delay used for the map: ' + (o.delay || 0) + ' ms (the afr column is always as read)\n');
+    h.push('# rpm and speed: the cluster works them out about 32 times a second, so each value repeats for about 3 readings; boost and AFR are read at every reading. Speed comes straight from the speed sensor, without the speedometer\u2019s smoothing, in the cluster\u2019s units\n');
+    h.push('# columns: time from the first reading; boost and AFR are blank when there is no reading; wb_state 0 off, 1 warming up, 2 reading, 3 error; overboost and lean_warning are 1 while the cluster\u2019s warning is on; coolant, oil and outside temperatures are read about twice a second and blank if the sensor reads faulty; pull is the pull number; marker is the mark number where Mark was pressed; a summary is at the end\n');
+    h.push('time_s,rpm,speed_' + (u.mi ? 'mph' : 'kmh') + ',boost_' + (u.mi ? 'psi' : 'bar') + ',afr,lambda,boost_mv,wb_mv,wb_state,overboost,lean_warning,coolant_' + (u.f ? 'F' : 'C') +
+      ',oil_' + (u.f ? 'F' : 'C') + ',outside_' + (u.f ? 'F' : 'C') + ',pull,marker\n');
+    return h;
+  }
+  function fastPullTx(p, t0, u) {
+    var s = p.s;
+    return p.n + ' at ' + ((p.st - t0) / 1000).toFixed(1) + ' s: ' + (p.dur / 1000).toFixed(1) + ' s of boost, ' + fmtN(s.r0) + '\u2013' + fmtN(s.r1) + ' rpm, peak ' + fastBst(s.pk, u) +
+      ' at ' + fmtN(s.pkr) + ' rpm' + (s.ln != null ? ', leanest ' + fastAfr(s.ln, u) : '');
+  }
+  function fastFoot(st, u) {
+    var f = ['# readings: ' + st.n + ' over ' + st.span.toFixed(1) + ' s, about ' + Math.round(st.rate) + ' a second' +
+      (st.keep === 'pulls' ? '; ' + st.written + ' written (just the pulls)' : '') +
+      (st.gaps ? '; ' + st.gaps + ' readings missed (Wi-Fi gaps longer than the cluster\u2019s buffer)' : '') + (st.restarts ? '; the cluster restarted ' + st.restarts + ' time(s)' : '') + '\n'];
+    f.push('# pulls: ' + (st.pulls.length ? st.pulls.map(function (p) { return fastPullTx(p, st.t0, u); }).join('; ') : 'none') + '\n');
+    f.push('# marks: ' + (st.marks.length ? st.marks.map(function (m) { return m.n + ' at ' + ((m.t - st.t0) / 1000).toFixed(1) + ' s'; }).join('; ') : 'none') + '\n');
+    return f;
+  }
+  function fastName(kind, chip, d) {
+    var c = (chip || '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 32);
+    return 'digifiz-fastlog-' + (c ? c + '-' : '') + (kind === 'last' ? 'last30-' : '') + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.csv';
+  }
+  function fastMeta(kind) {
+    var u = U(), pin = function (x) { return x === 1 ? 'ADC Exp. pin 2 (OUT+)' : x === 2 ? 'ADC Exp. pin 4 (OUT-)' : 'off'; };
+    var m = [['kind', kind === 'last' ? 'the last ' + (FL.cap ? Math.round(FL.cap / 100) : 30) + ' seconds before saving' : 'whole drive'],
+      ['firmware', (FW && FW.version) || 'unknown'], ['remote', 'Digifiz Remote 1.5.0'],
+      ['units', (u.mi ? 'mph, psi' : 'km/h, bar') + ', ' + (u.f ? 'F' : 'C') + '; AFR is gasoline AFR, lambda = AFR / 14.7'],
+      ['boost input', pin(val('bIn'))], ['wideband input', pin(val('wIn'))]];
+    if (val('bIn') > 0) m.push(['boost calibration', val('bLo') + ' mV = 0 psi, ' + val('bHi') + ' mV = ' + (val('bFs') / 10) + ' psi; overboost warning ' + (val('bWarn') ? (val('bWarn') / 10) + ' psi' : 'off')]);
+    if (val('wIn') > 0) m.push(['wideband calibration', val('wLo') + ' mV = AFR ' + (val('wAlo') / 100).toFixed(2) + ', ' + val('wHi') + ' mV = AFR ' + (val('wAhi') / 100).toFixed(2) +
+      '; lean warning ' + (val('wLean') ? 'AFR ' + (val('wLean') / 100).toFixed(2) + ' above ' + (val('wLeanB') / 10) + ' psi' : 'off')]);
+    if (key('cc')) m.push(['engine', val('cc') + ' cc']);
+    var rl = store('dr_rev_limit'); if (rl) m.push(['rev limit', rl + ' rpm']);
+    return m;
+  }
+  function fastWake(on) {
+    try {
+      if (on && navigator.wakeLock && !FLW) navigator.wakeLock.request('screen').then(function (w) { FLW = w; }, function () {});
+      if (!on && FLW) { FLW.release(); FLW = null; }
+    } catch (e) {}
+  }
+  // IndexedDB: the recording so far, so a reload or a crash loses seconds, not the drive
+  var IDB = null;
+  function idb() {
+    if (!IDB) IDB = new Promise(function (res, rej) {
+      try { var r = indexedDB.open('dr_fastlog', 1); r.onupgradeneeded = function () { r.result.createObjectStore('c', { autoIncrement: true }); };
+        r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; } catch (e) { rej(e); }
+    });
+    return IDB;
+  }
+  function idbDo(mode, f) {
+    return idb().then(function (db) { return new Promise(function (res, rej) {
+      var tx = db.transaction('c', mode), rq = f(tx.objectStore('c'));
+      tx.oncomplete = function () { res(rq && rq.result); }; tx.onerror = tx.onabort = function () { rej(tx.error); };
+    }); });
+  }
+  function idbClear() { return idbDo('readwrite', function (s) { return s.clear(); }).catch(function () {}); }
+  function fastAutosave(force) {
+    if (!FL.on || FL.saving || FL.noIdb) return;
+    if (!force && Date.now() - FL.lastSave < 10000) return;
+    var pend = FL.pending; FL.pending = []; FL.lastSave = Date.now();
+    var tmp = FL.tmp.slice(FL.tmpSaved); FL.tmpSaved = FL.tmp.length;
+    if (!pend.length && !tmp.length) return;
+    var len = 0; pend.forEach(function (p) { len += p.length; });
+    var cat = new Uint8Array(len), o = 0; pend.forEach(function (p) { cat.set(p, o); o += p.length; });
+    FL.saving = true;
+    idbDo('readwrite', function (s) {
+      if (!FL.metaSaved) { s.add({ k: 'm', meta: FL.meta, t0: FL.t0, opts: FL.opts }); FL.metaSaved = true; }
+      return s.add({ k: 'd', d: cat, tmp: tmp, gaps: FL.gaps, marks: FL.marks.slice() });
+    }).catch(function () { FL.noIdb = true; }).then(function () { FL.saving = false; });
+  }
+  function fastRecover() {
+    idbDo('readonly', function (s) { return s.getAll(); }).then(function (all) {
+      var m = (all || []).filter(function (x) { return x.k === 'm'; })[0], ds = (all || []).filter(function (x) { return x.k === 'd'; });
+      var n = 0; ds.forEach(function (x) { n += x.d.length / FL_SB; }); if (!n || FL.on) return;
+      var last = ds[ds.length - 1];
+      FLP = { parts: ds.map(function (x) { return x.d; }), n: n, gaps: last.gaps || 0, marks: last.marks || [],
+        tmp: [].concat.apply([], ds.map(function (x) { return x.tmp || (x.cool || []).map(function (c) { return [c[0], c[1], null, null]; }); })),
+        meta: (m && m.meta) || [['kind', 'whole drive (recovered)']], t0: m && m.t0, opts: (m && m.opts) || { thr: 2, delay: 0, keep: 'drive' }, kind: 'drive' };
+      fastPendShow(); fastShow();
+    }, function () {});
+  }
+  function fastPendShow() {
+    var e = $('#fastPend'); if (!FLP) { e.style.display = 'none'; return; }
+    var t = FLP.t0 ? new Date(FLP.t0) : null;
+    e.style.display = ''; e.innerHTML = 'A fast recording' + (t ? ' from ' + t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) : '') +
+      ' (' + fmtN(FLP.n) + ' readings) wasn\u2019t saved.<div class="g2" style="margin-top:8px"><button class="p" data-a="fastRec">Save it</button><button data-a="fastDrop">Discard</button></div>';
+  }
+  function fastStatus(pre) {
+    if (!FL.on) return;
+    var s = Math.round((Date.now() - FL.t0) / 1000), r = FL.n && FL.span ? FL.n / FL.span : 0, np = FL.P ? FL.P.list.length : 0, nm = FL.marks.length;
+    $('#fastRes').textContent = (pre || '') + 'Recording' + (FL.wname ? ' to ' + FL.wname : '') + ': ' + Math.floor(s / 60) + ' min ' + pad(s % 60) + ' s, ' + fmtN(FL.n) + ' readings' + (r ? ' (' + Math.round(r) + ' a second)' : '') +
+      (np ? ', ' + np + (np === 1 ? ' pull' : ' pulls') : '') + (nm ? ', ' + nm + (nm === 1 ? ' mark' : ' marks') : '') +
+      (FL.gaps ? ', ' + fmtN(FL.gaps) + ' missed' : '') + (FL.fails > 2 ? '. Waiting for the cluster\u2026' : '.') +
+      (FL.wErr ? ' Writing to the file failed; the recording is still kept here.' : FL.noIdb && !FL.ws ? ' This browser can\u2019t save as it goes, so keep this page open.' : '');
+  }
+  function fastPullsShow(list, t0, live) {
+    var e = $('#fastPulls'), u = U();
+    if (!list || !list.length) { e.innerHTML = ''; return; }
+    var rows = list.slice(-12).map(function (p) { return '<div class="pl"><b>Pull ' + fastPullTx(p, t0, u).replace(' at ', '</b> at '); });
+    e.innerHTML = '<h2 style="margin:14px 0 2px">Pulls</h2>' + (list.length > 12 ? '<p class="mut" style="margin:0">The last 12 of ' + list.length + '.</p>' : '') + rows.join('</div>') + '</div>' +
+      (live && FL.P && FL.P.act && FL.P.cur ? '<p class="mut" style="margin:4px 0 0">Pull ' + FL.P.cur.n + ' in progress\u2026</p>' : '');
+  }
+  // Temperatures from the status feed, on the cluster's clock
+  function fastTemp(o) {
+    var v = function (x, bad) { return ok(x) && !bad ? x : null; }, f = o.flt || [];
+    var tv = [v(o.cool, f[0]), v(o.oil, f[1]), v(o.amb, f[3])];
+    if (FL.tcLast == null) { FL.tmp0 = tv; return; }
+    var t = Math.round(FL.tcLast + (Date.now() - FL.tcWall)), l = FL.tmp[FL.tmp.length - 1];
+    if (l && t < l[0]) t = l[0];
+    FL.tmp.push([t, tv[0], tv[1], tv[2]]);
+  }
+  function fastMark() {
+    if (!FL.on) return;
+    if (FL.tcLast == null) return toast('Wait for the first readings, then mark.', true);
+    var t = Math.round(FL.tcLast + (Date.now() - FL.tcWall)), l = FL.marks[FL.marks.length - 1];
+    if (l && t < l.t) t = l.t;
+    FL.marks.push({ n: FL.marks.length + 1, t: t }); toast('Mark ' + FL.marks.length); fastStatus();
+  }
+  function fastBegin() {
+    fastOptSave();
+    if (!($('#fastFile').checked && fastFileOk())) return fastStart();
+    var nm = fastName('drive', fastOpts().chip, new Date());
+    window.showSaveFilePicker({ suggestedName: nm, types: [{ description: 'CSV spreadsheet', accept: { 'text/csv': ['.csv'] } }] }).then(function (fh) {
+      return fh.createWritable().then(function (ws) { fastStart({ ws: ws, name: fh.name || nm }); },
+        function () { toast('Couldn\u2019t write to that file, so recording without it.', true); fastStart(); });
+    }, function (e) {
+      if (e && e.name === 'AbortError') toast('Not started: no file picked. Turn off \u201cWrite to a file\u201d to record without one.', true);
+      else { toast('Couldn\u2019t open a file, so recording without it.', true); fastStart(); }
+    });
+  }
+  function fastStart(file) {
+    FL = { on: true, seq: null, parts: [], pending: [], n: 0, gaps: 0, t0: Date.now(), lastSave: Date.now(), tmp: [], tmpSaved: 0, fails: 0, span: 0, kind: 'drive',
+      opts: fastOpts(), dec: { prev: null, add: 0 }, marks: [], live: [] };
+    FL.P = pullNew(FL.opts.thr); FL.meta = fastMeta('drive');
+    if (ST) fastTemp(ST);
+    if (file) {
+      var u = U(); FL.ws = file.ws; FL.wname = file.name; FL.wq = []; FL.wN = 0; FL.wp = Promise.resolve();
+      FL.wpp = { a: FL.P.list, i: 0 }; FL.wmp = { a: FL.marks, i: 0 }; FL.wtp = { a: FL.tmp, i: 0, v: null };
+      fastWrite(fastHead({ meta: FL.meta, opts: FL.opts, t0: FL.t0, kind: 'drive' }, u).join(''));
+    }
+    FLP = null; fastPendShow(); $('#fastMap').innerHTML = ''; $('#fastPulls').innerHTML = '';
+    $('#fastB').textContent = 'Stop and save'; $('#fastLastB').textContent = 'Mark'; $('#fastRes').textContent = 'Starting\u2026';
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+    fastShow(); fastWake(true); idbClear().then(function () { fastTick(); }); poll();
+    FL.ct = setInterval(fastChart, 150);
+  }
+  function fastWrite(s) { var ws = FL.ws; FL.wp = FL.wp.then(function () { return ws.write(s); }).catch(function () { FL.wErr = true; }); }
+  // Rows go to the file 4.5 s behind, once it's known whether they belong to a pull
+  function fastEmit(final) {
+    if (!FL.ws || FL.t0c == null) return;
+    var cut = final ? Infinity : FL.tcLast - FL_LAG, s = '', u = U(), i = 0, q = FL.wq;
+    while (i < q.length && q[i].t <= cut) {
+      var r = q[i++], pull = pullAt(FL.wpp, r.t), mark = markAt(FL.wmp, r.t), tv = tmpAt(FL.wtp, r.t);
+      if (FL.opts.keep === 'pulls' && !pull) continue;
+      s += fastRowCsv(r, FL.t0c, u, tv, pull, mark); FL.wN++;
+    }
+    if (i) FL.wq = q.slice(i);
+    if (s) fastWrite(s);
+  }
+  function fastTick() {
+    if (!FL.on) return;
+    fastGet(FL.seq == null ? 4294967295 : FL.seq, FL_MAX).then(function (h) {
+      if (!FL.on) return;
+      FL.fails = 0; FL.cap = h.cap;
+      if (!h.cap) {
+        if (h.flags & 2) return fastStop('The cluster doesn\u2019t have enough free memory for the fast log. ');
+        FL.t = setTimeout(fastTick, 400); return; // the buffer starts with the next reading
+      }
+      if (FL.seq == null) FL.seq = h.head;
+      else if (h.head < FL.seq) { FL.seq = 0; FL.restarts = (FL.restarts || 0) + 1; } // the cluster restarted
+      else {
+        if (h.first > FL.seq) FL.gaps += h.first - FL.seq;
+        if (h.count) {
+          FL.parts.push(h.data); FL.pending.push(h.data); FL.n += h.count;
+          var v = new DataView(h.data.buffer), r = null, np = FL.P.list.length;
+          for (var i = 0; i < h.count; i++) {
+            r = fastDec(FL.dec, v, i * FL_SB);
+            if (FL.t0c == null) { FL.t0c = r.t; if (FL.tmp0) FL.tmp.push([r.t, FL.tmp0[0], FL.tmp0[1], FL.tmp0[2]]); }
+            pullStep(FL.P, r); FL.live.push([r.t, r.rpm, r.bp, r.af]);
+            if (FL.ws) FL.wq.push(r);
+          }
+          FL.tcLast = r.t; FL.tcWall = Date.now(); FL.span = Math.max(0.001, (r.t - FL.t0c) / 1000);
+          var k = 0; while (k < FL.live.length && FL.live[k][0] < r.t - 21000) k++; if (k) FL.live.splice(0, k);
+          if (FL.ws) fastEmit(false);
+          if (FL.P.list.length !== np || FL.P.act) fastPullsShow(FL.P.list, FL.t0c, true);
+        }
+        FL.seq = h.first + h.count;
+      }
+      fastStatus(); fastAutosave();
+      FL.t = setTimeout(fastTick, h.count >= FL_MAX ? 0 : 250);
+    }, function () { if (!FL.on) return; FL.fails++; fastStatus(); FL.t = setTimeout(fastTick, 700); });
+  }
+  function fastStop(pre) {
+    if (!FL.on) return;
+    FL.on = false; clearTimeout(FL.t); clearInterval(FL.ct); fastWake(false);
+    $('#fastB').textContent = 'Start fast recording'; $('#fastLastB').textContent = 'Save last 30 s'; fastShow();
+    var log = { parts: FL.parts, n: FL.n, gaps: FL.gaps, tmp: FL.tmp, marks: FL.marks, meta: FL.meta, kind: 'drive', restarts: FL.restarts, opts: FL.opts, t0: FL.t0 };
+    if (FL.ws) {
+      var u = U(), F = FL, ws = FL.ws;
+      fastEmit(true);
+      if (F.t0c != null) fastWrite(fastFoot({ n: F.n, span: F.span, rate: F.span > 0 ? (F.n - 1) / F.span : 0, gaps: F.gaps, restarts: F.restarts, pulls: F.P.list, marks: F.marks,
+        written: F.wN, keep: F.opts.keep, t0: F.t0c }, u).join(''));
+      F.wp.then(function () { return ws.close(); }).then(function () {
+        if (F.n) fastSave(log, pre, { file: F.wname, err: F.wErr }); else $('#fastRes').textContent = (pre || '') + 'Nothing was recorded.';
+      }, function () { if (F.n) fastSave(log, (pre || '') + 'Writing to the file failed, so here it is as a download. '); });
+      idbClear(); return;
+    }
+    if (!FL.n) { $('#fastRes').textContent = (pre || '') + 'Nothing was recorded.'; idbClear(); return; }
+    fastSave(log, pre);
+    idbClear();
+  }
+  function fastLast(b) {
+    if (val('fl') !== 1) return toast('Turn on Fast log first. It keeps the last 30 seconds from then on.', true);
+    b.disabled = true; $('#fastRes').textContent = 'Reading the last 30 seconds\u2026';
+    var parts = [], n = 0, end = null, opts = fastOpts(); fastOptSave();
+    var step = function (from) {
+      return fastGet(from, FL_MAX).then(function (h) {
+        if (!h.cap) throw new Error(h.flags & 2 ? 'mem' : 'empty');
+        if (end == null) end = h.head;
+        var c = Math.min(h.count, end - h.first);
+        if (c > 0) { parts.push(h.data.slice(0, c * FL_SB)); n += c; }
+        FL.cap = h.cap;
+        if (c > 0 && h.first + c < end) return step(h.first + c);
+      });
+    };
+    step(0).then(function () {
+      b.disabled = false;
+      if (!n) { $('#fastRes').textContent = 'Nothing to save yet: the cluster starts keeping readings when Fast log is turned on.'; return; }
+      var tv = null; if (ST) { var f = ST.flt || [], v = function (x, bad) { return ok(x) && !bad ? x : null; }; tv = [0, v(ST.cool, f[0]), v(ST.oil, f[1]), v(ST.amb, f[3])]; }
+      opts.keep = 'drive';
+      fastSave({ parts: parts, n: n, gaps: 0, tmp: tv ? [tv] : [], marks: [], meta: fastMeta('last'), kind: 'last', opts: opts, t0: Date.now() });
+    }, function (e) {
+      b.disabled = false;
+      $('#fastRes').textContent = e && e.message === 'mem' ? 'The cluster doesn\u2019t have enough free memory for the fast log.' :
+        e && e.message === 'empty' ? 'Nothing to save yet: the cluster starts keeping readings when Fast log is turned on.' : 'Couldn\u2019t read the fast log from the cluster.';
+    });
+  }
+  // The CSV and the AFR map. Pass 1 finds the pulls; pass 2 writes the rows and fills the map.
+  var FL_RPM = [1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000];
+  var FL_BST = [[-1e9, 0.5, 'Off'], [0.5, 2, '0.5'], [2, 4, '2'], [4, 6, '4'], [6, 8, '6'], [8, 10, '8'], [10, 12, '10'], [12, 1e9, '12+']];
+  function fastSave(log, pre, wrote) {
+    var u = U(), o = log.opts || { thr: 2, delay: 0, keep: 'drive' }, P = pullNew(o.thr || 2), t0 = null, tLast = 0;
+    fastEach(log.parts, function (r) { if (t0 == null) t0 = r.t; tLast = r.t; pullStep(P, r); });
+    var keep = log.kind !== 'last' && o.keep === 'pulls' ? 'pulls' : 'drive', d = o.delay || 0, out = wrote ? null : fastHead(log, u), s = '', written = 0;
+    var cells = {}, anyB = false, anyW = false, cutN = 0, cutEnd = -1, q = [], qi = 0;
+    var tmp = (log.tmp || []).slice().sort(function (a, b) { return a[0] - b[0]; });
+    var pw = { a: P.list, i: 0 }, mw = { a: (log.marks || []).slice().sort(function (a, b) { return a.t - b.t; }), i: 0 }, tw = { a: tmp, i: 0, v: null };
+    fastEach(log.parts, function (r) {
+      var pull = pullAt(pw, r.t), mark = markAt(mw, r.t), tv = tmpAt(tw, r.t);
+      if (keep === 'pulls' && !pull) return;
+      written++;
+      if (out) { s += fastRowCsv(r, t0, u, tv, pull, mark); if (s.length > 65536) { out.push(s); s = ''; } }
+      if (r.bp != null) anyB = true; if (r.af != null) anyW = true;
+      // Map: the AFR read now belongs to the rpm and boost of d ms ago
+      var bi = 0; if (r.bp != null) for (var k = 0; k < FL_BST.length; k++) if (r.bp >= FL_BST[k][0] && r.bp < FL_BST[k][1]) { bi = k; break; }
+      q.push({ t: r.t, rpm: r.rpm, bi: bi, off: r.bp == null || r.bp < 0.5 });
+      while (qi + 1 < q.length && q[qi + 1].t <= r.t - d) qi++;
+      if (qi > 2000) { q = q.slice(qi); qi = 0; }
+      var c = q[qi]; if (c.t > r.t - d || c.t < r.t - d - 60) c = null;
+      if (r.af == null || !c) return;
+      if (c.off && (r.af >= FL_CUT || r.t < cutEnd)) { if (r.af >= FL_CUT) cutEnd = r.t + 500; cutN++; return; } // decel fuel cut and its recovery
+      if (c.rpm < 750) return;
+      var ri = Math.round(c.rpm / 500) - 2; if (ri > 12) ri = 12;
+      var x = cells[ri + ',' + c.bi] || (cells[ri + ',' + c.bi] = [0, 0]); x[0] += r.af; x[1]++;
+    });
+    var span = t0 != null ? (tLast - t0) / 1000 : 0, rate = span > 0 ? (log.n - 1) / span : 0;
+    var st = { n: log.n, span: span, rate: rate, gaps: log.gaps, restarts: log.restarts, pulls: P.list, marks: mw.a, written: written, keep: keep, t0: t0 };
+    var nm = wrote ? wrote.file : fastName(log.kind, o.chip, new Date());
+    if (out) { if (s) out.push(s); out = out.concat(fastFoot(st, u)); saveFile(nm, out); }
+    $('#fastRes').textContent = (pre || '') + 'Saved ' + fmtN(log.n) + ' readings (' + span.toFixed(1) + ' s, about ' + Math.round(rate) + ' a second)' +
+      (keep === 'pulls' ? ', ' + fmtN(written) + ' of them in pulls,' : '') + (wrote ? ' to ' : ' as ') + nm + '.' +
+      (P.list.length ? ' ' + P.list.length + (P.list.length === 1 ? ' pull.' : ' pulls.') : '') +
+      (log.gaps ? ' ' + fmtN(log.gaps) + ' readings were missed while the phone wasn\u2019t keeping up.' : '') + (wrote && wrote.err ? ' Some of the file may not have been written.' : '');
+    fastPullsShow(P.list, t0, false);
+    fastMap(cells, anyB, anyW, { cut: rate > 0 ? cutN / rate : cutN / 100, delay: d });
+  }
+  function fastMap(cells, anyB, anyW, x) {
+    var e = $('#fastMap'), u = U();
+    if (!anyW) { e.innerHTML = '<p class="mut" style="margin-top:10px">No AFR map: the log has no wideband readings.</p>'; return; }
+    var cols = anyB ? FL_BST : [[-1e9, 1e9, 'All']], minN = 10;
+    var lab = function (b) { return b[2] === 'Off' || b[2] === 'All' ? b[2] : u.mi ? b[2] : b[2] === '12+' ? '0.83+' : (parseFloat(b[2]) * PSI_BAR).toFixed(2); };
+    var cls = function (af, boosted) { return boosted ? (af < 11 ? 'fr' : af <= 12.5 ? 'fg' : af <= 13.2 ? 'fy' : 'fx') : (af < 12.5 ? 'fr' : af <= 15.2 ? 'fg' : 'fy'); };
+    var h = '<h2 style="margin:14px 0 4px">AFR map</h2><p class="mut" style="margin:0">Average ' + (u.mi ? 'AFR' : 'lambda') + ' by rpm and boost' + '.' + (anyB ? ' Each boost column runs from its number to the next, in ' + (u.mi ? 'psi' : 'bar') + '.' : ' Boost input is off, so there\u2019s one column.') +
+      ' The small number is seconds of readings; a cell needs 0.1 s.</p><table class="flmap"><tr><th class="rp">rpm</th>' + cols.map(function (b) { return '<th>' + lab(b) + '</th>'; }).join('') + '</tr>';
+    for (var r = FL_RPM.length - 1; r >= 0; r--) {
+      var row = '', any = false;
+      for (var c = 0; c < cols.length; c++) {
+        var y = cells[r + ',' + (anyB ? c : 0)];
+        if (!anyB) { y = null; for (var k = 0; k < FL_BST.length; k++) { var z = cells[r + ',' + k]; if (z) { y = y || [0, 0]; y[0] += z[0]; y[1] += z[1]; } } }
+        if (y && y[1] >= minN) { any = true; var af = y[0] / y[1]; row += '<td class="' + cls(af, anyB && c > 0) + '">' + (u.mi ? af.toFixed(1) : (af / 14.7).toFixed(2)) + '<small>' + (y[1] / 100).toFixed(1) + '</small></td>'; }
+        else row += '<td>\u00b7</td>';
+      }
+      h += '<tr' + (any ? '' : ' style="opacity:.45"') + '><th class="rp">' + FL_RPM[r] + '</th>' + row + '</tr>';
+    }
+    h += '</table><div class="fllg"><span><i style="background:#123a5c"></i>rich</span><span><i style="background:#14452a"></i>typical</span><span><i style="background:#5a4210"></i>leaner</span><span><i style="background:#5c1914"></i>lean under boost</span></div>' +
+      '<p class="mut" style="margin-top:6px">Under boost: rich below ' + (u.mi ? '11.0' : '\u03bb 0.75') + ', lean above ' + (u.mi ? '13.2' : '\u03bb 0.90') + '. Off boost: rich below ' + (u.mi ? '12.5' : '\u03bb 0.85') + '. A guide only; the CSV has every reading.' +
+      ' Left out: ' + (x.cut ? x.cut.toFixed(1) + ' s' : 'nothing') + ' of decel fuel cut (off boost and leaner than ' + (u.mi ? 'AFR ' + FL_CUT.toFixed(1) : '\u03bb ' + (FL_CUT / 14.7).toFixed(2)) + ', and the half second after).' +
+      ' AFR delay: ' + (x.delay ? x.delay + ' ms' : 'off') + '.</p>';
+    e.innerHTML = h;
+  }
+  // Live chart, on wide screens while recording: the last 20 s of rpm, boost and AFR
+  function fastChart() {
+    var cv = $('#fastChart'); if (!FL.on || !cv.offsetParent || !FL.live.length) return;
+    var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    var g = cv.getContext('2d'), u = U(), L = FL.live, tE = L[L.length - 1][0], tS = tE - 20000, x = function (t) { return 54 + (t - tS) / 20000 * (W - 64); };
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var lanes = [
+      { k: 1, lab: 'RPM', col: '#9fc2e0', lo: 0, hi: Math.max(7000, +store('dr_rev_limit') || 0), fmt: function (v) { return fmtN(Math.round(v)); } },
+      { k: 2, lab: 'BOOST', col: '#ffa31a', lo: 0, hi: 10, fmt: function (v) { return fastBst(v, u); }, ref: FL.opts.thr },
+      { k: 3, lab: u.mi ? 'AFR' : 'LAMBDA', col: '#3ddc84', lo: 10, hi: 18, fmt: function (v) { return u.mi ? v.toFixed(1) : (v / 14.7).toFixed(2); }, ref: 14.7 }];
+    var lh = (H - 8) / 3;
+    L.forEach(function (p) { if (p[2] != null) { if (p[2] > lanes[1].hi - 1) lanes[1].hi = Math.ceil(p[2] + 1); if (p[2] < lanes[1].lo) lanes[1].lo = Math.floor(p[2]); } });
+    FL.P.list.forEach(function (p) { if (p.t1 < tS || p.t0 > tE) return; g.fillStyle = 'rgba(255,163,26,.10)'; g.fillRect(x(Math.max(p.t0, tS)), 0, x(Math.min(p.t1, tE)) - x(Math.max(p.t0, tS)), H); });
+    lanes.forEach(function (ln, i) {
+      var y0 = 4 + i * lh, y = function (v) { return y0 + lh - 6 - (Math.max(ln.lo, Math.min(ln.hi, v)) - ln.lo) / (ln.hi - ln.lo) * (lh - 22); }, last = null;
+      g.strokeStyle = '#2a2f33'; g.lineWidth = 1; g.beginPath(); g.moveTo(54, y0 + lh - 0.5); g.lineTo(W - 10, y0 + lh - 0.5); g.stroke();
+      if (ln.ref != null && ln.ref > ln.lo && ln.ref < ln.hi) { g.setLineDash([4, 4]); g.beginPath(); g.moveTo(54, y(ln.ref)); g.lineTo(W - 10, y(ln.ref)); g.stroke(); g.setLineDash([]); }
+      g.strokeStyle = ln.col; g.lineWidth = 1.6; g.beginPath(); var pen = false;
+      L.forEach(function (p) { var v = p[ln.k]; if (v == null) { pen = false; return; } last = v; if (pen) g.lineTo(x(p[0]), y(v)); else { g.moveTo(x(p[0]), y(v)); pen = true; } });
+      g.stroke();
+      g.fillStyle = '#9aa3a8'; g.font = '600 10px -apple-system,BlinkMacSystemFont,sans-serif'; g.fillText(ln.lab, 6, y0 + 12);
+      g.fillStyle = ln.col; g.font = '600 13px ui-monospace,Menlo,monospace'; g.fillText(last == null ? '\u2014' : ln.fmt(last), 6, y0 + 30);
+    });
+    FL.marks.forEach(function (m) { if (m.t < tS || m.t > tE + 500) return; var mx = x(Math.min(m.t, tE)); g.strokeStyle = '#eef1f2'; g.lineWidth = 1; g.beginPath(); g.moveTo(mx, 0); g.lineTo(mx, H); g.stroke();
+      g.fillStyle = '#eef1f2'; g.font = '600 11px -apple-system,sans-serif'; g.fillText(String(m.n), mx + 3, 12); });
+  }
+  // Space bar or M marks while recording (not while typing in a box)
+  document.addEventListener('keydown', function (e) {
+    if (!FL.on || e.ctrlKey || e.metaKey || e.altKey) return;
+    var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+    if (e.key === ' ' || e.key === 'm' || e.key === 'M') { e.preventDefault(); if (!e.repeat) fastMark(); }
+  }, true);
+  document.addEventListener('keyup', function (e) { if (FL.on && e.key === ' ' && e.target && e.target.tagName === 'BUTTON') e.preventDefault(); }, true);
+  $('#fastSw').addEventListener('change', function () {
+    var on = this.checked;
+    if (!on && FL.on) fastStop();
+    setP('fl', on ? 1 : 0).then(function () { toast(on ? 'Fast log on. Tap Save to keep it on after a restart.' : 'Fast log off. Tap Save.'); fastShow(); });
+  });
+  fastRecover();
+
   // ---- Slow poll: while a preview face or the Boost card is on screen and nothing faster runs, read the cluster
   // every 2 s (1 s for boost). Stock firmware has no status reply, so the previews ask one reading at a time.
   function slowPoll() {
     clearTimeout(SP.t);
-    if (SP.busy || d.hidden || liveOn || wireOn || LOG.on || ST == null) return;
+    if (SP.busy || d.hidden || liveOn || wireOn || LOG.on || FL.on || ST == null) return;
     var bc = (SP.vis.bst && bstOn()) || (SP.vis.wb && wbOn()) || (SP.vis.amb && ambFw()), pc = SP.vis.th || SP.vis.sb, t0 = Date.now();
     if (!bc && !pc) return;
     function again(ms) { SP.busy = false; clearTimeout(SP.t); SP.t = setTimeout(slowPoll, Math.max(200, ms - (Date.now() - t0))); }
@@ -1007,9 +1507,10 @@ function DR(env) {
   var BK = 'digifiz-remote-backup', APPK = ['dr_rev_limit', 'dr_cool_warn', 'dr_oil_warn', 'dr_fuel_warn', 'dr_spdw_warn', 'dr_top_base', 'dr_theme', 'dr_style', 'dr_warn_style', 'dr_fuel_log', 'dr_service', 'dr_clock_auto', 'dr_live_rate'], SKIP = /^(mfa function state|mfa block ind\.|test mode|n\/a)$/i, RS = null, BKD = false, FW = null, FWF = null, FWU = '';
   function ymd() { var n = new Date(); return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()); }
   function odoNow() { return cmd('139 0', 1).then(function (r) { var o = num(r); return isNaN(o) ? null : Math.floor(o / 3600); }, function () { return null; }); }
-  function saveFile(name, txt) {
-    if (env.download) return env.download(name, txt);
-    var u = URL.createObjectURL(new Blob([txt], { type: 'application/octet-stream' })), a = d.createElement('a');
+  function saveFile(name, txt) { // txt: a string, or an array of strings for big files
+    var parts = Array.isArray(txt) ? txt : [txt];
+    if (env.download) return env.download(name, parts.join(''));
+    var u = URL.createObjectURL(new Blob(parts, { type: 'application/octet-stream' })), a = d.createElement('a');
     a.href = u; a.download = name; d.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 5000);
   }
@@ -1091,7 +1592,7 @@ function DR(env) {
   // ---- Colour themes
   function newRender() {
     var v12 = !!ST;
-    $('#pkCard').style.display = v12 ? '' : 'none'; $('#tripCard').style.display = v12 ? '' : 'none'; $('#wireCard').style.display = v12 ? '' : 'none';
+    fastShow(); $('#pkCard').style.display = v12 ? '' : 'none'; $('#tripCard').style.display = v12 ? '' : 'none'; $('#wireCard').style.display = v12 ? '' : 'none';
     $('#dispB').style.display = key('testMode') ? '' : 'none';
     $('#fxCard').style.display = v12 && key('fx') ? '' : 'none';
     $('#bzCard').style.display = key('buzz') ? '' : 'none';
@@ -1637,6 +2138,10 @@ function DR(env) {
     bk: backup,
     theme: function (b) { applyTheme(b.dataset.i === 'two' ? 'two' : +b.dataset.i); },
     pkReset: function () { pkReset(); toast('Peaks reset'); },
+    fastGo: function () { if (FL.on) fastStop(); else fastBegin(); },
+    fastLast: function (b) { if (FL.on) fastMark(); else fastLast(b); },
+    fastRec: function () { var p = FLP; FLP = null; fastPendShow(); fastShow(); if (p) { fastSave(p); idbClear(); } },
+    fastDrop: function () { FLP = null; fastPendShow(); fastShow(); idbClear(); toast('Discarded'); },
     logGo: function () {
       if (LOG.on) return logStop();
       LOG = { on: true, rows: [], t0: Date.now(), b: bstOn(), w: wbOn() }; $('#logB').textContent = 'Stop and save'; $('#logRes').textContent = 'Recording…'; poll();

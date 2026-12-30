@@ -19,7 +19,7 @@ There are two ways to use it:
 
 ## Step 1: Connect your phone to the cluster
 
-The cluster makes its own Wi-Fi network. Your phone joins it like any other Wi-Fi, but it has no internet, so you turn off mobile data first. Otherwise the phone may ignore the cluster and the page won’t load. You do this every time you use Remote.
+The cluster makes its own Wi-Fi network. Your phone joins it like any other Wi-Fi, but it has no internet, so you turn off mobile data first. Otherwise the phone may ignore the cluster and the page won’t load. You do this every time you use Remote, unless you set up your iPhone to leave mobile data on (below).
 
 ### On an iPhone
 
@@ -29,6 +29,26 @@ The cluster makes its own Wi-Fi network. Your phone joins it like any other Wi-F
 4. **Password, if it asks.** Most clusters have none. If it asks, try **87654321**, the default from the manual, or the password you set yourself.
 5. **Ignore “No Internet Connection”.** It shows under the network name and is normal. Stay connected.
 6. **Open the cluster’s page.** Open **Safari**, tap the address bar, type **192.168.4.1** and tap **Go**. The cluster’s page opens. Wait for the green **Connected** dot.
+
+### iPhone: leave mobile data on (set up once)
+
+Do this once and you never turn mobile data off for the cluster again. Your other apps keep working over mobile data while you’re on the cluster’s Wi-Fi. It changes only how your iPhone joins the cluster’s network. The cluster isn’t touched, so other phones aren’t affected and you can’t lose access to it.
+
+1. **Join the cluster’s Wi-Fi as above,** with mobile data off this one time.
+2. **Open the network’s settings.** Open **Settings**, tap **Wi-Fi**, and tap the **ⓘ** next to **Digifiz\_AP**.
+3. **Switch to manual.** Tap **Configure IP**, then **Manual**.
+4. **Enter the numbers:**
+   - **IP Address:** 192.168.4.200
+   - **Subnet Mask:** 255.255.255.0
+   - **Router:** leave it empty
+5. **Save.** Tap **Save**, then turn mobile data back on.
+6. **Check it.** Open **Safari** and go to **192.168.4.1**. The cluster’s page opens with mobile data on.
+
+From then on: ignition on, join Digifiz\_AP (or let the iPhone rejoin by itself), and open 192.168.4.1.
+
+- **Two iPhones on one cluster:** give the second one **192.168.4.201**.
+- **To undo it:** tap the ⓘ again and set **Configure IP** back to **Automatic**.
+- **Android phones** don’t have a reliable way to do this, so they keep turning mobile data off.
 
 ### On an Android phone
 
@@ -41,7 +61,7 @@ The cluster makes its own Wi-Fi network. Your phone joins it like any other Wi-F
 
 ### When you’re done
 
-Turn mobile data back on, or your phone won’t get internet away from home Wi-Fi. Your phone may also rejoin the cluster’s Wi-Fi by itself next time you’re in the car. If your internet seems broken in the car later, check you’re not still on Digifiz\_AP.
+Turn mobile data back on, or your phone won’t get internet away from home Wi-Fi. An iPhone set up to leave mobile data on has nothing to do here. Your phone may also rejoin the cluster’s Wi-Fi by itself next time you’re in the car. If your internet seems broken in the car later, check you’re not still on Digifiz\_AP.
 
 **Not Secure?** Safari calls the cluster’s page Not Secure because it’s plain http on the cluster’s own hotspot, and a private address like 192.168.4.1 can’t get a certificate. That’s expected. If a full-page warning comes up first, tap through it. Turning off **Settings › Apps › Safari › Not Secure Connection Warning** also removes it, but for every website. A Wi-Fi password on the cluster is what keeps the connection private.
 
@@ -111,6 +131,39 @@ Remote is one long page. Scroll down to find each card by its name. Anything you
 - **Wideband** (*Remote firmware*, optional): if you’ve wired a gaugeless wideband controller’s output to the cluster, turn on **Wideband input** on the Wideband card. It shows the mixture as AFR with Miles on, or lambda with Miles off, on its own MFA page (14.70 or L1.00). With boost on too, set a lean warning: if the mixture stays leaner than your limit under boost, the MFA switches to the wideband page and flashes, and the card keeps the leanest reading. Leave it off if you don’t have the wiring: nothing changes.
 - **Outside temperature reads far too cold?** The firmware starts out set for the MK1/MK2 sensor. On the **Outside temperature** card, pick the sensor your car has (MK1/MK2, MK3, or MK4 and later); the card shows what each choice would read. For an exact reading, open **Calibrate to a thermometer**, enter what a thermometer next to the sensor reads, and tap **Save to cluster**. A second calibration on a day at least 18 °F (10 °C) warmer or colder also sets the sensor’s curve.
 
+### Fast log for tuning (*Remote firmware 1.5.0*, optional)
+
+For tuning, with the boost and wideband inputs wired. Turn on **Fast log** on its card and tap **Save to cluster**. The cluster then keeps the last 30 seconds of rpm, speed, boost and AFR, about 100 readings a second, in its memory (not its flash). Nothing changes on the cluster’s display.
+
+- **Record a drive:** tap **Start fast recording**, drive, then tap **Stop and save**. The spreadsheet file (CSV) saves to your phone or computer. Keep the screen on and the page open. It saves as it goes, so if the page reloads it offers to save what it had.
+- **Save last 30 s:** tap it right after a pull you want, without recording first.
+- **Mark:** while recording, tap **Mark** (on a computer, press the space bar or M) at a moment you want to find later. Marks are numbered in the file.
+- **Pulls:** with the boost input on, each time boost stays above the pull level (2 psi to start with) for a second, that’s a numbered pull, kept with 3 seconds before it and 2 after. A dip of under a second, like a shift, stays in the same pull. The card lists each pull with its rpm range, peak boost and leanest AFR.
+- **AFR map:** after saving, the card shows the average AFR for each rpm and boost range. Decel fuel cut, when the wideband reads very lean off boost, is left out so it doesn’t make cells look lean. The file keeps every reading.
+
+**Recording options**, at the bottom of the card:
+
+- **Chip or tune** and **Notes** go at the top of the file. The chip or tune also goes in the file name, so each log matches the EPROM it ran on.
+- **Save:** the whole drive, or just the pulls.
+- **A pull is boost above:** the boost that starts a pull.
+- **AFR delay for the map:** the wideband sees exhaust a moment after it leaves the engine, so its reading is a little late. This moves each AFR reading back to the rpm and boost it came from, on the map only. To find it, look in a log for a sharp rise in boost and see how much later the AFR moves. 0 leaves the map as read.
+- **Write to a file as it records:** on a computer in Chrome or Edge. You pick the file when you tap Start, and it’s written as you drive.
+
+**On a laptop:** open 192.168.4.1 in the laptop’s browser, the same as on a phone. On a wide window Remote shows two or three columns with the fast log on top, and a live chart of rpm, boost and AFR while recording. Keep the lid open and the laptop plugged in. The chart is for a passenger or for after a pull, not for the driver.
+
+**What’s in the file:** lines starting with # describe the recording: your calibration, chip or tune, notes and options. Then there’s one row per reading:
+
+- time
+- rpm
+- speed, straight from the sensor without the speedometer’s smoothing, in mph with Miles on
+- boost and AFR (also as lambda)
+- the raw input millivolts and the wideband’s state
+- warnings
+- coolant, oil and outside temperature
+- pull and mark numbers
+
+A summary of the pulls and marks is at the end. The cluster works out rpm and speed about 32 times a second, so each of those values repeats for about 3 rows. Boost and AFR are new at every reading.
+
 ### Keep track
 
 - **Fuel log:** at every fill-up, type how much fuel you added, tick **Filled to full**, and tap **Log fill-up**. After two full fill-ups it shows your real MPG and how far you can go on what’s left. **Undo last entry** fixes a mistake.
@@ -163,7 +216,7 @@ If the install stops with an error, just tap **Install** again. Nothing changes 
 
 | What you see | What to do |
 | --- | --- |
-| Safari or Chrome can’t open 192.168.4.1 | The phone isn’t on the cluster’s Wi-Fi, or it went back to mobile data. Check the ignition is on, join **Digifiz\_AP** again and turn mobile data off. |
+| Safari or Chrome can’t open 192.168.4.1 | The phone isn’t on the cluster’s Wi-Fi, or it went back to mobile data. Check the ignition is on, join **Digifiz\_AP** again and turn mobile data off. On an iPhone set up to leave mobile data on, check the ⓘ next to Digifiz\_AP still shows Manual with the Router empty. |
 | **Digifiz\_AP** isn’t in the Wi-Fi list | If you turned on **Wi-Fi auto off**, the Wi-Fi has switched itself off. Turn the ignition off and on, then join within a minute. |
 | The cluster’s page never shows the green dot | Reload the page and wait a few seconds. Still nothing? Turn the ignition off and on and start again from Step 1. |
 | Nothing happens when you tap the bookmark | Edit the bookmark: its address must start with **javascript:**. If not, copy the code again and paste it in. On an iPhone, also check **Settings › Apps › Safari › Advanced › JavaScript** is on. |

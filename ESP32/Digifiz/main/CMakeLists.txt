@@ -29,6 +29,7 @@ idf_component_register(
     "mfa.c"
     "fuel_pressure.c"
     "boost.c"
+    "fastlog.c"
     "wideband.c"
     "adc.c"
     "led_effects.c"

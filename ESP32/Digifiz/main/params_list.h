@@ -1058,6 +1058,14 @@ extern "C" {
         .value = 1, \
         .max = 1, \
     ) \
+    PARAM(  \
+        U8, \
+        fast_log, \
+        .p_name = "Fast log", \
+        .p_info = "1=keep the last 30 s of rpm, speed, boost and AFR at about 100 readings a second in memory for the Remote's fast log (uses about 48 KB of RAM)",\
+        .value = 0, \
+        .max = 1, \
+    ) \
     NEXT_BLOCK_COLOR_ALERT_PARAMS(PARAM) \
     PARAM( \
         U8, \
