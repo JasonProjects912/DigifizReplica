@@ -18,6 +18,7 @@ static uint32_t speed_read_timeout_ms = 1000u;
 static volatile uint32_t last_speed_value_millis;
 pcnt_unit_handle_t spd_m_pcnt_unit;
 uint32_t mSpdData;
+static volatile float mSpdHz; // the same reading before rounding, for the fast log
 
 typedef struct {
     uint32_t period_us;
@@ -83,6 +84,7 @@ static void spd_frequency_task(void *arg)
             ? speed_median_period(&speed_filter, sample.period_us)
             : sample.period_us;
         mSpdData = 1000000u / period_us;
+        mSpdHz = 1000000.0f / (float)period_us;
         last_speed_value_millis = sample.measured_ms;
     }
 }
@@ -90,6 +92,7 @@ static void spd_frequency_task(void *arg)
 static void spd_m_callback(double hz)
 {
     mSpdData = (uint32_t)fabs(hz);
+    mSpdHz = (float)fabs(hz);
     last_speed_value_millis = millis();
 }
 
@@ -97,6 +100,7 @@ void initSpeedometer(void)
 {
     ESP_LOGI(TAG, "initSpeedometer started");
     mSpdData = 0;
+    mSpdHz = 0.0f;
     last_speed_value_millis = millis();
     speed_read_timeout_ms = 1000u;
     // Input mode, GPIO handler and filtering policy are selected on boot.
@@ -130,6 +134,11 @@ void initSpeedometer(void)
         assert(created == pdPASS);
     }
     ESP_LOGI(TAG, "initSpeedometer ended");
+}
+
+float readLastSpeedHz(void)
+{
+    return (uint32_t)(millis() - last_speed_value_millis) < speed_read_timeout_ms ? mSpdHz : 0.0f;
 }
 
 uint32_t readLastSpeed(void)

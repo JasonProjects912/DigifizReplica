@@ -54,6 +54,7 @@
 #include "ota_guard.h"
 #include "boost.h"
 #include "wideband.h"
+#include "fastlog.h"
 
 int i = 0;
 int saveParametersCounter = 0;
@@ -198,6 +199,9 @@ void adcLoop(void *pvParameters) {
         // Read ADC values from multiple pins
         xSemaphoreTake(displayMutex, portMAX_DELAY); // Take the mutex
         processADC();
+        #ifdef DIGIFIZ_NEXT_DISPLAY
+        fastlogSample();
+        #endif
         set_coolant_temp_c(getCoolantTemperature());
         set_oil_temp_c(getOilTemperature());
         set_ambient_temp_c(getAmbientTemperature());

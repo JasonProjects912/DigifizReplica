@@ -1,6 +1,6 @@
 # Digifiz Remote change log
 
-Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. Three versions are published: 1.0, 1.2.9 and 1.4.0. All were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
+Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. Three versions are published: 1.0, 1.2.9 and 1.4.0. 1.5.0 is committed on `main`; its release files follow once it has been tested in a car. All were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
 
 Settings and the odometer carry over from stock firmware. Every new input, warning and display option is off until you turn it on.
 
@@ -8,6 +8,8 @@ Settings and the odometer carry over from stock firmware. Every new input, warni
 
 | Version | Layout | Git tag | Branch | Built on | Release files |
 | --- | --- | --- | --- | --- | --- |
+| 1.5.0 | 4 MB | not yet | `main` | DigifizReplica 254e421 | Not yet |
+| 1.5.0 | 8 MB | not yet | `main` | DigifizReplica 254e421 | Not yet |
 | 1.4.0 | 4 MB | `remote-v1.4.0` | `remote-v1.0.24` | DigifizReplica v1.0.24 | Yes |
 | 1.4.0 | 8 MB | `remote-v1.4.0-8mb` | `main` | DigifizReplica 254e421 | Yes |
 | 1.2.9 | 4 MB | `remote-v1.2.9` | `remote-v1.0.24` | DigifizReplica v1.0.24 | Yes |
@@ -17,6 +19,50 @@ Settings and the odometer carry over from stock firmware. Every new input, warni
 Each release has the OTA file (`digifiz-next-remote-<version>-<layout>.bin`), the patch against the upstream base, and `SHA256SUMS.txt`. The 1.4.0 release also has the stock images to go back to and `blank-otadata.bin` for a wired recovery. The 1.4.0 files were built on December 24, 2026; the 1.0 and 1.2.9 files were rebuilt from their tagged source on December 26, 2026. All use ESP-IDF v5.2.1.
 
 Each entry lists everything added since the published version before it. Development builds in between weren't kept, so their changes are listed under the version that first published them.
+
+## 1.5.0
+
+Adds, since 1.4.0. Committed December 29, 2026. The firmware on `main` is the build installed that day on a Digifiz Next MK3 (4 MB layout); it hasn't been driven yet.
+
+**Fast log for tuning (optional)**
+
+- New **Fast log** setting, off by default. When it's on, the cluster keeps the last 30 seconds of rpm, speed, boost and AFR, about 100 readings a second, in RAM (about 48 KB, and nothing written to flash). `GET /api/flog` serves them in batches.
+- Speed in the fast log comes straight from the speed sensor: unrounded, without the speedometer's smoothing, in the cluster's units (mph with Miles on).
+- The cluster works out rpm and speed about 32 times a second, so in the fast log each of those values repeats for about 3 readings. Boost and AFR are read at every reading.
+- Remote: Fast log card.
+  - **Recording:** a whole-drive recording saves to the browser as it goes and offers to save after a reload. **Save last 30 s** works without recording.
+  - **Marks:** a **Mark** button while recording, or the space bar or M on a computer.
+  - **Pulls:** boost above a set level for at least 1 s is a numbered pull, kept with 3 s before and 2 s after. A shift dip under 1 s stays in the same pull. The card lists each pull with its rpm range, peak boost and leanest AFR.
+  - **What gets saved:** the whole drive or just the pulls.
+- Remote: what's in the file.
+  - Chip or tune and notes go in the header, and the chip or tune goes in the file name.
+  - Columns for coolant, oil and outside temperature, pull number and mark number.
+  - A summary of the pulls and marks at the end.
+- Remote: an AFR map by rpm and boost after each save.
+  - It leaves out decel fuel cut (off boost and leaner than AFR 16.5, plus the half second after).
+  - An adjustable AFR delay lines each reading up with the rpm and boost it came from. The file always keeps the AFR as read.
+
+**Laptop layout**
+
+- On a wide window (1100 px and up) the cards go into two columns, or three from 1600 px. The fast log sits on top at full width. Cards are packed by height when the page loads, so a card that grows later only pushes its own column down.
+- Live chart of rpm, boost and AFR while recording, with pulls shaded and marks drawn in.
+- In Chrome or Edge, a fast recording can be written straight to a file as it records.
+- Phones keep the single-column layout. The laptop changes leave the phone view as it was: card by card it's identical at 390, 430 and 820 px wide, apart from the fast log card.
+
+**From the upstream-ready branch**
+
+- **Remote as home page** setting, on by default. 192.168.4.1 opens the Remote while it's on. `/remote` always opens it, and the original page stays at `/classic`.
+- The Remote's settings for every cluster type are in one shared block (`remote_params.h`). Settings are matched by name, so every 1.4.0 setting keeps its value.
+- The 4 MB build moves from DigifizReplica v1.0.24 to 254e421, the same base as the 8 MB build. This brings in upstream's changes since v1.0.24, including:
+  - corrected warning-signal polarity and more warning sources on the Next
+  - the two-second start-up display check
+  - the 1.8 bar oil pressure input inversion option
+- Logging stays at the error level, so faults are easier to diagnose. 1.4.0 turned it off. Bluetooth stays off. The 4 MB image is 907,024 bytes of its 1,048,576-byte slot.
+
+**Guides**
+
+- The fast log, with what's in the file.
+- How to leave mobile data on with an iPhone: a one-time setting on the phone, Configure IP › Manual with no router. Nothing changes on the cluster.
 
 ## 1.4.0
 

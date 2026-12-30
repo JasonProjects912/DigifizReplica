@@ -1,3 +1,0 @@
-[submodule "ESP32/Digifiz/components/nca_shared"]
-	path = ESP32/Digifiz/components/nca_shared
-	url = https://github.com/PHOL-LABS/nca_shared.git

@@ -14,6 +14,7 @@ extern "C" {
 
 #include "setup.h"
 #include "startup_boot_check.h"
+#include "remote_params.h"
 #include "speed_filter.h"
 #include "block_color_alert_params.h"
 
@@ -1048,154 +1049,22 @@ extern "C" {
         .value = 5, \
         .max = 400, \
     ) \
+    DIGIFIZ_REMOTE_PARAMS(PARAM) \
     PARAM(  \
         U8, \
-        option_clock_12h, \
-        .p_name = "12-hour clock", \
-        .p_info = "Show the clock as 1:00-12:59 instead of 0:00-23:59",\
-        .value = 0, \
-        .max = 1, \
-    ) \
-    PARAM(  \
-        U8, \
-        option_logo_light, \
-        .p_name = "Logo light", \
-        .p_info = "Light the logo (PHL/VDO) on the faceplate",\
+        option_remote_home, \
+        .p_name = "Remote as home page", \
+        .p_info = "1=Digifiz Remote opens at 192.168.4.1, 0=the original page does. Both stay at /remote and /classic",\
         .value = 1, \
         .max = 1, \
     ) \
     PARAM(  \
         U8, \
-        option_coolant_beeper, \
-        .p_name = "Overheat beeper", \
-        .p_info = "Also beep while the coolant warning is on (needs the beeper on)",\
+        fast_log, \
+        .p_name = "Fast log", \
+        .p_info = "1=keep the last 30 s of rpm, speed, boost and AFR at about 100 readings a second in memory for the Remote's fast log (uses about 48 KB of RAM)",\
         .value = 0, \
         .max = 1, \
-    ) \
-    PARAM(  \
-        U16, \
-        engine_cc, \
-        .p_name = "Engine size cc", \
-        .p_info = "Engine displacement used by the economy estimate",\
-        .value = 1600, \
-        .min = 500, \
-        .max = 8000, \
-    ) \
-    PARAM(  \
-        U16, \
-        economy_cal, \
-        .p_name = "Economy calibration %", \
-        .p_info = "Scales the economy estimate; set it from real fill-ups",\
-        .value = 100, \
-        .min = 50, \
-        .max = 200, \
-    ) \
-    PARAM(  \
-        U8, \
-        boost_input, \
-        .p_name = "Boost input", \
-        .p_info = "0=off, 1=ADC Exp. pin 2 (OUT+), 2=ADC Exp. pin 4 (OUT-). Needs a divider so the pin stays under 3.3 V",\
-        .value = 0, \
-        .max = 2, \
-    ) \
-    PARAM(  \
-        U16, \
-        boost_mv_low, \
-        .p_name = "Boost mV at 0 psi", \
-        .p_info = "Pin voltage at 0 psi, mV (an AEM 0.5 V through a 10k/15k divider is 300)",\
-        .value = 300, \
-        .max = 3300, \
-    ) \
-    PARAM(  \
-        U16, \
-        boost_mv_high, \
-        .p_name = "Boost mV at full scale", \
-        .p_info = "Pin voltage at the full-scale pressure, mV (an AEM 4.5 V through a 10k/15k divider is 2700)",\
-        .value = 2700, \
-        .max = 3300, \
-    ) \
-    PARAM(  \
-        U16, \
-        boost_psi_high, \
-        .p_name = "Boost full scale psi x10", \
-        .p_info = "Pressure at the full-scale voltage, psi x10 (150 = 15.0 psi)",\
-        .value = 150, \
-        .min = 10, \
-        .max = 1000, \
-    ) \
-    PARAM(  \
-        U16, \
-        boost_warn, \
-        .p_name = "Overboost psi x10", \
-        .p_info = "Above this the MFA shows boost and flashes in the MFA warning colour, psi x10 (0 = off)",\
-        .value = 100, \
-        .max = 1000, \
-    ) \
-    PARAM(  \
-        U8, \
-        boost_letter, \
-        .p_name = "Boost page b", \
-        .p_info = "1 = the MFA boost page starts with a b (b7.45), 0 = no letter (7.45)",\
-        .value = 1, \
-        .max = 1, \
-    ) \
-    PARAM(  \
-        U8, \
-        wb_input, \
-        .p_name = "Wideband input", \
-        .p_info = "0=off, 1=ADC Exp. pin 2 (OUT+), 2=ADC Exp. pin 4 (OUT-). Needs a divider so the pin stays under 3.3 V",\
-        .value = 0, \
-        .max = 2, \
-    ) \
-    PARAM(  \
-        U16, \
-        wb_mv_low, \
-        .p_name = "Wideband mV at low end", \
-        .p_info = "Pin voltage at the low-end AFR, mV (an AEM 0.5 V through a 10k/15k divider is 300)",\
-        .value = 300, \
-        .max = 3300, \
-    ) \
-    PARAM(  \
-        U16, \
-        wb_mv_high, \
-        .p_name = "Wideband mV at high end", \
-        .p_info = "Pin voltage at the high-end AFR, mV (an AEM 4.5 V through a 10k/15k divider is 2700)",\
-        .value = 2700, \
-        .max = 3300, \
-    ) \
-    PARAM(  \
-        U16, \
-        wb_afr_low, \
-        .p_name = "Wideband AFR at low end x100", \
-        .p_info = "Gasoline AFR at the low-end voltage, x100 (AEM: 850 = 8.50)",\
-        .value = 850, \
-        .min = 500, \
-        .max = 3000, \
-    ) \
-    PARAM(  \
-        U16, \
-        wb_afr_high, \
-        .p_name = "Wideband AFR at high end x100", \
-        .p_info = "Gasoline AFR at the high-end voltage, x100 (AEM: 1800 = 18.00)",\
-        .value = 1800, \
-        .min = 500, \
-        .max = 3000, \
-    ) \
-    PARAM(  \
-        U16, \
-        wb_lean, \
-        .p_name = "Lean warning AFR x100", \
-        .p_info = "Warn when leaner than this AFR x100 under boost for half a second (0 = off)",\
-        .value = 0, \
-        .max = 3000, \
-    ) \
-    PARAM(  \
-        U16, \
-        wb_lean_boost, \
-        .p_name = "Lean warning above boost psi x10", \
-        .p_info = "The lean warning and the leanest reading count above this boost, psi x10 (1.0 psi at least)",\
-        .value = 30, \
-        .max = 1000, \
     ) \
     NEXT_BLOCK_COLOR_ALERT_PARAMS(PARAM) \
     PARAM( \

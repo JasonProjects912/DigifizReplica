@@ -5,7 +5,7 @@ set(WEB_SOURCE ${COMPONENT_DIR}/data/digifiz_ws_connect.html)
 set(WEB_HTML ${CMAKE_CURRENT_BINARY_DIR}/web/digifiz_ws_connect.html)
 set(WEB_GZIP ${WEB_HTML}.gz)
 set(WEB_BUILDER ${COMPONENT_DIR}/tools/build_web_page.py)
-# Digifiz Remote, the built-in default page
+# Digifiz Remote, built into the firmware (only Digifiz Next code refers to it)
 set(REMOTE_SOURCE ${COMPONENT_DIR}/data/remote.html)
 set(REMOTE_GZIP ${CMAKE_CURRENT_BINARY_DIR}/web/remote.html.gz)
 file(STRINGS ${COMPONENT_DIR}/setup.h REFIZ_DEFINE
@@ -29,6 +29,7 @@ idf_component_register(
     "mfa.c"
     "fuel_pressure.c"
     "boost.c"
+    "fastlog.c"
     "wideband.c"
     "adc.c"
     "led_effects.c"

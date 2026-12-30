@@ -188,8 +188,51 @@ function mockDevice(paramsJson) {
     if (R[r]) return R[r][0] + '\n' + f3(pv(R[r][1]));
     return '';
   }
+  // Fast log like fastlog.c: 100 readings a second in a 3000-reading ring, built from the simulated drive
+  var FLm = { buf: [], head: 0, last: 0, t0: 0 };
+  // Fast-log readings for a 40 s loop: a pull through three gears (0-12 s), a lift with fuel cut
+  // (12-19 s, the wideband pegs lean) and cruise (19-40 s). Speed is in the cluster's units, like the firmware.
+  function flAt(ms) {
+    var t = (ms / 1000) % 40, n = Math.random() - 0.5, rpm, psi, afr, kmh;
+    if (t < 12) {
+      var g = Math.floor(t / 4), ph = t - g * 4;
+      rpm = ph < 3.6 ? 2400 + ph * 1100 : 6360 - (ph - 3.6) * 7000;
+      psi = Math.max(0, Math.min(12, (rpm - 1800) / 1500 * 4)); afr = 11.6 + (rpm - 3000) / 4000 * 0.8;
+      kmh = Math.min(rpm, 6360) * GR[g + 1] / 1000 * 1.609;
+    } else if (t < 19) { var d = (t - 12) / 7; rpm = 4200 - d * 1800; psi = 0; afr = d < 0.85 ? 18 : 14.7; kmh = rpm * GR[3] / 1000 * 1.609; }
+    else { rpm = 2400; psi = 0; afr = 14.7; kmh = 2400 * GR[3] / 1000 * 1.609; }
+    if (!st.drive) { rpm = st.engineOff ? 0 : 820; psi = 0; afr = 14.7; kmh = 0; }
+    rpm += n * 40; if (psi > 0) psi += n * 0.1; if (afr < 18) afr += n * 0.1;
+    var spd = pv('Miles option') === 1 ? kmh * 0.6214 : kmh;
+    var bOn = pv('Boost input') > 0, wOn = pv('Wideband input') > 0;
+    var bmv = bOn ? Math.round(300 + Math.max(0, psi) / 15 * 2400) : 0, wmv = wOn ? Math.round(300 + (afr - 8.5) / 9.5 * 2400) : 0;
+    return { t: ms - FLm.t0 + 5000, rpm: Math.max(0, Math.round(rpm)), spd10: Math.round(spd * 10), bst: bOn ? Math.round(Math.max(0, psi) * 100) : -32768,
+      afr: wOn ? Math.round(afr * 100) : 0, bmv: bmv, wmv: (wmv & 4095) | ((wOn ? 2 : 0) << 12) };
+  }
+  function flog(from, max) {
+    var on = pv('Fast log') === 1, now = Date.now(), cap = on ? (st.flCap != null ? st.flCap : 3000) : 0;
+    if (on && cap && !FLm.last) { FLm.last = now; FLm.t0 = now; }
+    if (on && cap) {
+      var n = Math.floor((now - FLm.last) / 10);
+      if (n > cap) { FLm.head += n - cap; FLm.buf = []; FLm.last += (n - cap) * 10; n = cap; }
+      for (var i = 0; i < n; i++) { FLm.last += 10; FLm.buf.push(flAt(FLm.last)); FLm.head++; }
+      if (FLm.buf.length > cap) FLm.buf.splice(0, FLm.buf.length - cap);
+    }
+    var h = FLm.head, oldest = h - FLm.buf.length; from = Math.max(oldest, Math.min(h, from)); var c = Math.max(0, Math.min(max, h - from));
+    var ab = new ArrayBuffer(24 + c * 16), v = new DataView(ab);
+    [68, 70, 76, 49].forEach(function (x, i) { v.setUint8(i, x); });
+    v.setUint32(4, h, true); v.setUint32(8, from, true); v.setUint16(12, c, true); v.setUint16(14, on ? cap : 0, true); v.setUint16(16, 16, true);
+    v.setUint16(18, (on ? 1 : 0) | (on && !cap ? 2 : 0), true); v.setUint32(20, 120000, true);
+    for (var k = 0; k < c; k++) {
+      var s = FLm.buf[from - oldest + k], o = 24 + k * 16;
+      v.setUint32(o, s.t >>> 0, true); v.setUint16(o + 4, s.rpm, true); v.setUint16(o + 6, s.spd10, true); v.setInt16(o + 8, s.bst, true);
+      v.setUint16(o + 10, s.afr, true); v.setUint16(o + 12, s.bmv, true); v.setUint16(o + 14, s.wmv, true);
+    }
+    st.flogCalls = (st.flogCalls || 0) + 1;
+    return ab;
+  }
   return {
-    state: st, list: list, handle: handle,
+    state: st, list: list, handle: handle, flog: flog,
     params: function () { return { params: JSON.parse(JSON.stringify(list)) }; },
     setParam: function (name, value) { var x = p(name); if (!x) return false; x.value = Number(value); st.log.push('set_param ' + name + '=' + value); return true; }
   };
@@ -200,6 +243,7 @@ function mockEnv(dev, onPortal) {
     connect: function (onState) { return later(function () { onState(true); }); },
     send: function (c) { return later(function () { return dev.handle(c); }); },
     params: function () { return later(dev.params); },
+    flog: function (from, max) { return later(function () { if (dev.state.noFlog) throw new Error('404'); return dev.flog(from, max); }); },
     setParam: function (n, v) { return later(function () { if (!dev.setParam(n, v)) throw new Error('404'); return 'ok'; }); },
     portal: function () { if (onPortal) onPortal(); },
     setColorScheme: function (row) { return later(function () { (dev.state.scheme = dev.state.scheme || [])[row.i] = row; dev.state.log.push('scheme ' + row.i + ' ' + row.end_segment); return 'ok'; }); },

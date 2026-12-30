@@ -5,7 +5,7 @@
 
 This repository is [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica) with **Digifiz Remote** added: a phone control panel for the Digifiz Next cluster, and a firmware build that has it built in. The upstream history is kept exactly as it is, so any branch here can later be offered back to upstream as a pull request. Upstream's own README follows below, unchanged.
 
-- **Get the firmware:** [Releases](https://github.com/JasonProjects912/DigifizReplica/releases). The latest is 1.4.0, for the 4 MB and 8 MB layouts. The same files are on the [remote-release-files](https://github.com/JasonProjects912/DigifizReplica/tree/remote-release-files) branch.
+- **Get the firmware:** [Releases](https://github.com/JasonProjects912/DigifizReplica/releases). The latest release is 1.4.0, for the 4 MB and 8 MB layouts. 1.5.0 (fast log for tuning, laptop layout) is on `main`, and gets its release files once it has been driven. The same files are on the [remote-release-files](https://github.com/JasonProjects912/DigifizReplica/tree/remote-release-files) branch.
 - **Install it from your phone:** [Install guide](Docs/DigifizRemote/install-firmware.md)
 - **Use the Remote:** [The easy guide](Docs/DigifizRemote/easy-guide.md). It also runs as a bookmark on stock firmware, set up from the [Digifiz Remote page](https://claude.ai/artifact/4yH6HSWNncNGQPLiSGTvd1).
 - **What changed:** [CHANGELOG.md](CHANGELOG.md) and [features](Docs/DigifizRemote/features-and-changelog.md)

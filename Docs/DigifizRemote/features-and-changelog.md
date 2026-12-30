@@ -73,13 +73,15 @@ The Remote is a phone control panel for the cluster. On stock firmware it runs a
 - Wideband card: input pin, calibration, mixture now, lean-under-boost warning, leanest reading, and an AFR or lambda column in the drive log.
 - Live view that copies the cluster’s exact digits, MFA flashing included, with lamps the cluster can’t report drawn as outlines.
 - Live outside temperature sensor resistance, and calibration that shows on the cluster at once.
+- Fast log (1.5.0): about 100 readings a second of rpm, speed, boost and AFR, with marks, numbered pulls, chip and notes in the file, and an AFR map. On a laptop: two or three columns, a live chart, and writing straight to a file.
 
 ## Change log
 
-All three published versions were built in December 2026. Each row lists everything added since the version before it.
+All three published versions were built in December 2026, and 1.5.0 is committed and waiting for its release files. Each row lists everything added since the version before it.
 
 | Version | What changed |
 | --- | --- |
+| 1.5.0 (not released yet) | Optional fast log: about 100 readings a second of rpm, speed, boost and AFR kept in the cluster’s RAM. Recording with marks, numbered pulls, just-the-pulls saving, chip and notes in the file, oil and outside temperature columns, and an AFR map that leaves out decel fuel cut, with an AFR delay. Laptop layout in two or three columns with a live chart and writing straight to a file. Remote as home page setting. Both layouts built on DigifizReplica 254e421, with logging at the error level |
 | 1.4.0 | Optional boost input: MFA boost page, peaks and stats kept through key-off, overboost warning that flashes the MFA, Boost card, drive-log column. Optional wideband input: MFA AFR or lambda page, warm-up and fault detection, lean-under-boost warning, leanest reading, Wideband card, drive-log column. Outside temperature card: sensor picker, live resistance, calibration to a thermometer, and the stock key-on bug fixed. Live view copies the cluster's exact digits. Settings from the Remote apply at once. Command line buttons. Decimal point fix |
 | 1.2.9 | Live readings with no-signal detection, peaks, drive log and the live view. Wiring check, display test, and a cluster-type and layout check on every install. Trip computer, fuel log with mpg and range, service reminders, speed warning, economy settings, beeper switch, overheat beep. Coolant and tach colour zones, curved cluster face in the Style builder, parked light show. Bluetooth turned off to free flash space. Fix for cards that stayed hidden |
 | 1.0 | First Remote firmware: Remote built in at 192.168.4.1, original page at /classic, 12-hour clock, logo light switch, colour themes, checked install with backup, fallback after 5 failed starts, overlong-command fix |

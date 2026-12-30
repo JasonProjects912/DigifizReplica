@@ -28,6 +28,8 @@
 #include <string.h>
 #include "display_next.h"
 #include "adc.h"
+#include "fastlog.h"
+#include <stdlib.h>
 
 
 /* A simple example that demonstrates using websocket echo server
@@ -453,7 +455,7 @@ static esp_err_t get_handler(httpd_req_t *req)
     return ESP_OK;
 }
 #ifdef DIGIFIZ_NEXT_DISPLAY
-// Digifiz Remote, built into the firmware as the default page
+// Digifiz Remote, built into the firmware
 static esp_err_t remote_page_handler(httpd_req_t *req)
 {
     extern const unsigned char remote_html_gz_start[] asm("_binary_remote_html_gz_start");
@@ -463,12 +465,25 @@ static esp_err_t remote_page_handler(httpd_req_t *req)
     httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
     return httpd_resp_send(req, (const char *)remote_html_gz_start, remote_html_gz_end - remote_html_gz_start);
 }
+// "/" opens the Remote or the original page, by the "Remote as home page" setting
+static esp_err_t home_page_handler(httpd_req_t *req)
+{
+    if (digifiz_parameters.option_remote_home.value)
+        return remote_page_handler(req);
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache"); // the setting can change what "/" is
+    return get_handler(req);
+}
 static const httpd_uri_t example_gh = {
     .uri = "/",
     .method = HTTP_GET,
+    .handler = home_page_handler,
+    .user_ctx = NULL};
+// Both pages also have their own address, whatever the setting
+static const httpd_uri_t remote_gh = {
+    .uri = "/remote",
+    .method = HTTP_GET,
     .handler = remote_page_handler,
     .user_ctx = NULL};
-// The original page stays available
 static const httpd_uri_t classic_gh = {
     .uri = "/classic",
     .method = HTTP_GET,
@@ -494,6 +509,8 @@ static const char dfz_layout_tag[] = "DFZ-LAYOUT-" DFZ_STR(DIGIFIZ_PARTITION_LAY
 #define DFZ_DISPLAY_NAME "NEXT"
 #elif defined(DIGIFIZ_REFIZ_DISPLAY)
 #define DFZ_DISPLAY_NAME "REFIZ"
+#elif defined(DIGIFIZ_NCA_DISPLAY)
+#define DFZ_DISPLAY_NAME "NCA"
 #else
 #define DFZ_DISPLAY_NAME "OTHER"
 #endif
@@ -545,6 +562,40 @@ static const httpd_uri_t api_version = {
     .method = HTTP_GET,
     .handler = api_version_handler,
     .user_ctx = NULL};
+
+#ifdef DIGIFIZ_NEXT_DISPLAY
+// Fast log readings for the Remote: GET /api/flog?from=<sequence number>&max=<count>.
+// Binary reply: fastlog_header_t, then count fastlog_sample_t (see fastlog.h).
+#define FLOG_MAX_PER_REPLY 400
+static esp_err_t api_flog_handler(httpd_req_t *req)
+{
+    char q[64], v[16];
+    uint32_t from = 0;
+    size_t max = 250;
+    if (httpd_req_get_url_query_str(req, q, sizeof(q)) == ESP_OK) {
+        if (httpd_query_key_value(q, "from", v, sizeof(v)) == ESP_OK) from = strtoul(v, NULL, 10);
+        if (httpd_query_key_value(q, "max", v, sizeof(v)) == ESP_OK) max = strtoul(v, NULL, 10);
+    }
+    if (max > FLOG_MAX_PER_REPLY) max = FLOG_MAX_PER_REPLY;
+    uint8_t *out = malloc(sizeof(fastlog_header_t) + max * sizeof(fastlog_sample_t));
+    if (!out) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Not enough memory");
+        return ESP_FAIL;
+    }
+    fastlog_header_t *h = (fastlog_header_t *)out;
+    size_t n = fastlogRead(from, (fastlog_sample_t *)(out + sizeof(fastlog_header_t)), max, h);
+    httpd_resp_set_type(req, "application/octet-stream");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    esp_err_t r = httpd_resp_send(req, (const char *)out, sizeof(fastlog_header_t) + n * sizeof(fastlog_sample_t));
+    free(out);
+    return r;
+}
+static const httpd_uri_t api_flog = {
+    .uri = "/api/flog",
+    .method = HTTP_GET,
+    .handler = api_flog_handler,
+    .user_ctx = NULL};
+#endif
 
 httpd_uri_t update_post = {
 	.uri	  = "/update",
@@ -1032,6 +1083,12 @@ esp_err_t digifiz_register_uri_handler(httpd_handle_t server)
         goto _ret;
 #ifdef DIGIFIZ_NEXT_DISPLAY
     ret = httpd_register_uri_handler(server, &classic_gh);
+    if (ret)
+        goto _ret;
+    ret = httpd_register_uri_handler(server, &remote_gh);
+    if (ret)
+        goto _ret;
+    ret = httpd_register_uri_handler(server, &api_flog);
     if (ret)
         goto _ret;
 #endif

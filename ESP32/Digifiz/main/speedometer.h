@@ -40,5 +40,6 @@ void initSpeedometer();
  * @return uint32_t Speed value in project-specific raw units.
  */
 uint32_t readLastSpeed();
+float readLastSpeedHz(void); // sensor pulse rate without rounding (fast log)
 
 #endif

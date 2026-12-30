@@ -95,11 +95,24 @@ details.alt[open]{padding-bottom:6px}
 <h2 style="margin-top:8px">Step 3: use it</h2>
 <ol>
 <li><b>Ignition on.</b></li>
-<li>In <b>Settings › Wi-Fi</b>, join the cluster’s network, usually <code>Digifiz_AP</code> (some units use <code>PHOL-LABS2</code>). <b>Turn mobile data off.</b><small>Password: none, the manual’s default <code>87654321</code>, or one you set. “No Internet Connection” under the network name is normal.</small></li>
+<li>In <b>Settings › Wi-Fi</b>, join the cluster’s network, usually <code>Digifiz_AP</code> (some units use <code>PHOL-LABS2</code>). <b>Turn mobile data off</b>, unless you’ve set up your iPhone to leave it on (below).<small>Password: none, the manual’s default <code>87654321</code>, or one you set. “No Internet Connection” under the network name is normal.</small></li>
 <li>In Safari, tap the address bar and tap <b>Digifiz Remote</b>.<small>If you’re not on the cluster’s page yet, it offers to open <code>192.168.4.1</code> for you. Tap <b>OK</b>.</small><small>Safari calls the cluster’s page <b>Not Secure</b>. That’s expected: it’s plain http on the cluster’s own hotspot, and a private address like 192.168.4.1 can’t get a certificate. If a full-page warning comes up first, tap through it. Turning off <b>Settings › Apps › Safari › Not Secure Connection Warning</b> also removes it, but for every website. A Wi-Fi password on the cluster is what keeps the connection private.</small></li>
 <li>On the cluster’s page, wait for the green <b>Connected</b> dot, then tap <b>Digifiz Remote</b> again.<small>Tapped it too early? It waits and opens by itself once the page connects.</small></li>
 <li>Make your changes, then tap <b>Save to cluster</b> at the bottom.<small>Nothing is permanent until you save. First time? Run <b>Back up settings</b> before you change anything.</small></li>
 </ol>
+
+<details class="alt" id="keepData"><summary>iPhone: leave mobile data on (set up once)</summary>
+<p>This changes only how your iPhone joins the cluster’s Wi-Fi. The cluster isn’t touched, so other phones aren’t affected and you can’t lose access to it. Afterwards you never turn mobile data off for the cluster, and your other apps keep working while you’re on its Wi-Fi.</p>
+<ol>
+<li>Ignition on. Join <code>Digifiz_AP</code> as usual, with mobile data off this one time.</li>
+<li>Open <b>Settings › Wi-Fi</b> and tap the <b>ⓘ</b> next to <code>Digifiz_AP</code>.</li>
+<li>Tap <b>Configure IP</b>, then <b>Manual</b>.</li>
+<li>Enter:<small><b>IP Address</b>: <code>192.168.4.200</code><br><b>Subnet Mask</b>: <code>255.255.255.0</code><br><b>Router</b>: leave it empty</small></li>
+<li>Tap <b>Save</b>, then turn mobile data back on.</li>
+<li>Open <code>192.168.4.1</code> in Safari. It opens with mobile data on.</li>
+</ol>
+<p class="note">A second iPhone on the same cluster uses <code>192.168.4.201</code>. To undo it, go back to the ⓘ and set <b>Configure IP</b> to <b>Automatic</b>. Android phones don’t have a reliable way to do this, so they keep turning mobile data off.</p>
+</details>
 
 <h2>If something goes wrong</h2>
 <dl class="trouble">
@@ -108,9 +121,9 @@ details.alt[open]{padding-bottom:6px}
 <dt><span class="msg">Waiting for the cluster to connect…</span></dt>
 <dd>Nothing to do. The remote opens by itself as soon as the page connects.</dd>
 <dt><span class="msg">The cluster page didn’t connect</span></dt>
-<dd>Check the ignition is on, you’re on the cluster’s Wi-Fi and mobile data is off. Reload the page, wait for the green dot, and tap the bookmark again.</dd>
+<dd>Check the ignition is on, you’re on the cluster’s Wi-Fi and mobile data is off (or your iPhone is set up to leave it on). Reload the page, wait for the green dot, and tap the bookmark again.</dd>
 <dt>Safari can’t open 192.168.4.1</dt>
-<dd>The phone isn’t on the cluster’s Wi-Fi, or it switched to mobile data. Rejoin the network and turn mobile data off.</dd>
+<dd>The phone isn’t on the cluster’s Wi-Fi, or it switched to mobile data. Rejoin the network and turn mobile data off, or set your iPhone up to leave it on (above).</dd>
 <dt>Nothing happens when you tap the bookmark</dt>
 <dd>Edit the bookmark: its address must start with <code>javascript:</code>. If not, paste the code again. Also check JavaScript is on in Safari’s settings, under Advanced.</dd>
 <dt>The remote shows <span class="msg">Offline · tap</span></dt>

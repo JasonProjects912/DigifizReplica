@@ -4,8 +4,8 @@ Digifiz Remote is a phone control panel for the Digifiz Next cluster. It runs in
 
 It comes in two forms built from the same source:
 
-- **Bookmarklet**: works on any Digifiz Next, including stock firmware. Set it up from the [Digifiz Remote page](https://claude.ai/artifact/4yH6HSWNncNGQPLiSGTvd1).
-- **Built into the firmware**: Digifiz Remote firmware serves it at `http://192.168.4.1/` and moves the original page to `/classic`. See [Docs/DigifizRemote](../Docs/DigifizRemote/).
+- **Bookmarklet**: works on any Digifiz Next, including stock firmware. It's set up from an installer page with a demo, which `build_site.py` builds into `build/site/`. A hosted copy is the [Digifiz Remote page](https://claude.ai/artifact/4yH6HSWNncNGQPLiSGTvd1).
+- **Built into the firmware** (Digifiz Next builds): served at `http://192.168.4.1/remote`, and at `/` while the **Remote as home page** setting is on (the default). The original page is always at `/classic`. See [Docs/DigifizRemote](../Docs/DigifizRemote/).
 
 The Remote is shared with other Digifiz owners, so it stays generic: anything new is optional and off by default.
 
@@ -23,6 +23,7 @@ The Remote is shared with other Digifiz owners, so it stays generic: anything ne
 | `test/params.json` | The settings table the mock serves (from the firmware's settings list) |
 | `test/run*.py`, `test/site3.py` | Browser tests (Playwright for Python) |
 | `test/run_all.sh` | Runs the whole regression set |
+| `test/mobile_geom.py`, `test/mobile_shot.py`, `test/mobile_cmp.py` | Check a change leaves the phone layout alone: card-by-card layout, and full-page screenshots |
 
 ## Build
 
@@ -61,4 +62,6 @@ bash test/run_all.sh
 
 The tests drive Chrome at `/usr/bin/google-chrome` against the mock cluster on `127.0.0.1:8765`. Each script prints what it saw and ends with `errors [...]`; an empty list means the page threw no errors. In `run10`, case 6 is an intentional timeout ("The cluster page didn't connect").
 
-The firmware-install tests (`run13`, `run20`) look for release files in `Remote/dist/` (ignored by git). Download them from the GitHub releases first, for example `digifiz-next-remote-1.4.0-4mb.bin`.
+To check a change leaves the phone layout alone, run `python3 test/mobile_geom.py before.json` on the old build and `after.json` on the new one, then `python3 test/mobile_geom.py --cmp before.json after.json fastCard` (cards named at the end are skipped). `run32` covers the fast log's tuning features and the laptop layout; it waits for the mock drive's 40-second loop, so it takes about 3 minutes.
+
+The firmware-install tests (`run13`, `run20`) look for release files in `Remote/dist/` (ignored by git). Download them from the GitHub releases first, for example `digifiz-next-remote-1.5.0-4mb.bin`.
