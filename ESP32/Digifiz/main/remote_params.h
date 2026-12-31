@@ -32,6 +32,23 @@
     ) \
     PARAM(  \
         U8, \
+        option_logo_cel, \
+        .p_name = "Logo light shows check engine", \
+        .p_info = "Use the logo as a check engine light: dark until the engine's check engine light is on with the engine running, then amber; it flashes when the ECU flashes it",\
+        .value = 0, \
+        .max = 1, \
+    ) \
+    PARAM(  \
+        U8, \
+        cel_delay_s, \
+        .p_name = "Check engine start delay s", \
+        .p_info = "Seconds the engine must run before the check engine light counts, so the key-on bulb check and cranking don't",\
+        .value = 5, \
+        .min = 1, \
+        .max = 30, \
+    ) \
+    PARAM(  \
+        U8, \
         option_coolant_beeper, \
         .p_name = "Overheat beeper", \
         .p_info = "Also beep while the coolant warning is on (needs the beeper on)",\
@@ -88,6 +105,15 @@
         .value = 150, \
         .min = 10, \
         .max = 1000, \
+    ) \
+    PARAM(  \
+        I16, \
+        boost_psi_low, \
+        .p_name = "Boost psi at low end x10", \
+        .p_info = "Pressure at the Boost mV at 0 psi voltage, psi x10: 0 for a gauge that starts at 0 psi (AEM 30-0309), negative for one that reads vacuum (-147 = -14.7 psi, about -30 inHg)",\
+        .value = 0, \
+        .min = -150, \
+        .max = 0, \
     ) \
     PARAM(  \
         U16, \

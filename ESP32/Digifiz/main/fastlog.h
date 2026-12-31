@@ -23,7 +23,7 @@ typedef struct __attribute__((packed)) {
     uint16_t spd10;  // speed x10 from the sensor, unsmoothed, in the cluster's units (mph when Miles is on)
     int16_t bst100;  // boost, psi x100; FASTLOG_NO_BOOST when off or out of range
     uint16_t afr100; // gasoline AFR x100; 0 when off, warming up or in error
-    uint16_t bmv;    // boost pin, mV (0 when off)
+    uint16_t bmv;    // bits 0-11 boost pin mV (0 when off); 12-13 check engine light (CEL_*: 0 engine not running or inside the start delay, 1 off, 2 on, 3 flashing)
     uint16_t wmv;    // bits 0-11 wideband pin mV; 12-13 wideband state (WB_*); 14 overboost; 15 lean warning
 } fastlog_sample_t;
 

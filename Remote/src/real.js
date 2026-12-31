@@ -29,6 +29,7 @@ function realEnv(opt) {
     },
     send: function (c) { return new Promise(function (res, rej) { q.push({ c: c, res: res, rej: rej }); pump(); }); },
     params: function () { return fetch('/params?type=params', { cache: 'no-store' }).then(ok).then(function (r) { return r.json(); }); },
+    cel: function () { return fetch('/api/cel', { cache: 'no-store' }).then(ok).then(function (r) { return r.json(); }); },
     flog: function (from, max) { return fetch('/api/flog?from=' + from + '&max=' + max, { cache: 'no-store' }).then(ok).then(function (r) { return r.arrayBuffer(); }); },
     setParam: function (name, value) {
       return fetch('/set_param', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, value: value }) }).then(ok);

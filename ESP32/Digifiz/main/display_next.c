@@ -1,6 +1,7 @@
 #include "display_next.h"
 #include "boost.h"
 #include "wideband.h"
+#include "cel.h"
 #include "mfa.h"
 #ifdef DIGIFIZ_NEXT_DISPLAY
 #include "reg_inout.h"
@@ -1160,6 +1161,7 @@ void displayMFAType(uint8_t mfaType) {
             else
             {
                 float b = digifiz_parameters.option_miles.value ? boostPsi() : boostPsi() * 0.0689476f;
+                if (b < 0.0f) b = 0.0f; // vacuum shows as 0; the Remote and the fast log have the vacuum reading
                 int16_t n = (int16_t)(b * 100.0f + 0.5f);
                 if (n > 9999) n = 9999;
                 setMFADisplayedNumber(n);
@@ -1489,6 +1491,8 @@ static void update_block_color_alerts(uint32_t now)
 
 static led_rgb_t render_block_color(uint16_t led, led_rgb_t base)
 {
+    // The logo as a check engine light: amber, whatever the theme or light effect
+    if (led == 15 && digifiz_parameters.option_logo_cel.value) return (led_rgb_t){255, 110, 0};
     if (digifiz_parameters.additionalSignals.value == 1)
         base = additional_signal_color(led, base);
     int block = block_color_section(led);

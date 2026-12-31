@@ -2,6 +2,7 @@
 #include "protocol.h"
 #include "boost.h"
 #include "wideband.h"
+#include "cel.h"
 #include "mfa.h"
 #include "adc.h"
 #include "esp_log.h"
@@ -294,11 +295,12 @@ static void printRemoteStatus(void)
     time(&now); localtime_r(&now, &tn);
     float map = digifiz_parameters.signalOptions_enable_consumption_sensor.value ? getIntakePressure() / 1000.0f : -1.0f;
     snprintf(b, sizeof(b),
-        "{\"v\":7,\"rpm\":%.0f,\"spd\":%.1f,\"cool\":%.1f,\"oil\":%.1f,\"amb\":%.1f,\"fuel\":%u,"
+        "{\"v\":8,\"rpm\":%.0f,\"spd\":%.1f,\"cool\":%.1f,\"oil\":%.1f,\"amb\":%.1f,\"fuel\":%u,"
         "\"odo\":%lu,\"up\":%.2f,\"in\":%u,\"lamp\":%u,\"flt\":[%u,%u,%u,%u],"
         "\"trip\":[[%lu,%.1f,%u,%.2f],[%lu,%.1f,%u,%.2f]],\"blk\":%u,\"map\":%.1f,\"econ\":%.2f,\"mfa\":%u,\"clk\":%u,"
         "\"bst\":%.2f,\"bmv\":%u,\"bpk\":[%u,%u,%u,%u],\"bov\":%lu,\"bt\":%lu,\"bon\":%u,"
         "\"wb\":%.2f,\"wbs\":%u,\"wbmv\":%u,\"wbk\":[%u,%u,%u],\"wbn\":%lu,\"wbl\":%u,\"ar\":%.0f,"
+        "\"cel\":%u,\"celw\":%u,\"celt\":%u,"
         "\"sg\":[%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u]}\n",
         fin(averageRPM), fin(spd_m_speedometer), fin(getCoolantTemperature()), fin(getOilTemperature()),
         fin(getAmbientTemperature()), (unsigned)getLitresInTank(),
@@ -313,6 +315,7 @@ static void printRemoteStatus(void)
         (unsigned long)bs->over_count, (unsigned long)bs->secs, (unsigned)boostOver(),
         wbValid() ? wbAfr() : -999.0f, (unsigned)wbState(), (unsigned)wbMv(), (unsigned)ws->lean100, (unsigned)ws->lean_psi10, (unsigned)ws->lean_rpm,
         (unsigned long)ws->lean_count, (unsigned)wbLean(), fin(getAmbientResistance()),
+        (unsigned)celState(), (unsigned)celWire(), (unsigned)celWait10(),
         g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], g[9], g[10], g[11], g[12], g[13], g[14], g[15], g[16], g[17],
         g[18], g[19], g[20], g[21], g[22]);
     printLnCString(b);
@@ -1259,6 +1262,11 @@ void protocolParse(char* buf, uint8_t len)
                 {
                     wbReset();
                     printLnCString("wb_reset ok\n");
+                }
+                else if (strcmp(cmd_buffer_par,"cel_clear")==0)
+                {
+                    celClearLog();
+                    printLnCString("cel_clear ok\n");
                 }
                 else if (strcmp(cmd_buffer_par,"boost_reset")==0)
                 {

@@ -72,9 +72,9 @@ with sync_playwright() as pw:
     ctx = b.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True); ctx.add_init_script(STUB)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); downloads = []; pg.on('download', lambda d: downloads.append(d.suggested_filename))
     pg.goto(B + '/'); pg.wait_for_selector('#conn.on'); pg.wait_for_timeout(1500)
-    cols_n = pg.evaluate("document.querySelectorAll('#dr .wcol').length")
-    colh = pg.evaluate("[...document.querySelectorAll('#dr .wcol')].map(c=>c.offsetHeight)")
-    print('laptop 1440: columns', cols_n, 'heights', colh, '| fast card on top', pg.evaluate("document.querySelector('#fastCard').parentNode.className"),
+    grp = pg.evaluate("[...document.querySelectorAll('#dr .wgrp')].filter(g=>g.style.display!=='none').map(g=>g.querySelector('.wgh').textContent+':'+g.querySelectorAll('.wcols > .wcol').length)")
+    print('laptop 1440: groups', grp, '| nav', pg.inner_text('#wnav').replace('\n', ' | '), '| loose cards', pg.evaluate("document.querySelectorAll('#dr > section').length"),
+          '| fast card at the top of', pg.evaluate("document.querySelector('#fastCard').closest('.wgrp').querySelector('.wgh').textContent"),
           '| page width', pg.evaluate("document.querySelector('#dr').getBoundingClientRect().width"), '| key hint', pg.is_visible('#fastKeys') or 'in closed options')
     pg.screenshot(path='test/shots/fl32d.png')
     pg.click('#fastOpt summary'); print('  file option shown', pg.is_visible('#fastFileRow'), '| chip kept', pg.input_value('#fastChip'))
@@ -94,9 +94,11 @@ with sync_playwright() as pw:
     print('  footer:', [h[:120] for h in hs if re.match(r'# (readings|marks)', h)])
     print('  times in order:', all(float(ds[i][0]) < float(ds[i + 1][0]) for i in range(len(ds) - 1)), '| result:', pg.inner_text('#fastRes'))
     pg.set_viewport_size({'width': 1700, 'height': 900}); pg.wait_for_timeout(300)
-    print('laptop 1700: columns', pg.evaluate("document.querySelectorAll('#dr .wcol').length"), 'heights', pg.evaluate("[...document.querySelectorAll('#dr .wcol')].map(c=>c.offsetHeight)"))
+    print('laptop 1700: columns per group', pg.evaluate("[...new Set([...document.querySelectorAll('#dr .wcols')].map(r=>r.children.length))]"))
+    pg.click('#wnav a:has-text("Warnings")'); pg.wait_for_timeout(1200)
+    print('  Warnings link: heading', pg.evaluate("document.querySelector('#wg2 .wgh').getBoundingClientRect().top|0"), 'px from the top, header', pg.evaluate("document.querySelector('header').offsetHeight"), 'px')
     pg.set_viewport_size({'width': 800, 'height': 900}); pg.wait_for_timeout(400)
-    print('narrowed to 800: columns', pg.evaluate("document.querySelectorAll('#dr .wcol').length"), '| cards back in order', pg.evaluate("[...document.querySelectorAll('#dr > section')].length"),
+    print('narrowed to 800: groups', pg.evaluate("document.querySelectorAll('#dr .wgrp').length"), '| nav', pg.evaluate("!!document.querySelector('#wnav')"), '| cards back in order', pg.evaluate("[...document.querySelectorAll('#dr > section')].length"),
           '| fast card back in place', pg.evaluate("document.querySelector('#fastCard').previousElementSibling.id"))
     pg.screenshot(path='test/shots/fl32f.png')
     ctx.close()

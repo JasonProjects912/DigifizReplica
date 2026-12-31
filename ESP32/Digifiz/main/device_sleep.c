@@ -2,6 +2,7 @@
 #include "device_sleep.h"
 #include "boost.h"
 #include "wideband.h"
+#include "cel.h"
 #include "esp_sleep.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
@@ -230,6 +231,7 @@ static void deep_sleep_task(void *args)
             //printf("Entering deep sleep\n");
             boostSave(); // keep the boost stats
             wbSave(); // and the wideband stats
+            celSave(); // and the check engine log
             watchdog_delete();
             ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup(ext_wakeup_pin_1_mask, ESP_EXT1_WAKEUP_ANY_LOW));
             ESP_ERROR_CHECK(rtc_gpio_pulldown_dis(ext_wakeup_pin_1));

@@ -31,6 +31,7 @@ idf_component_register(
     "boost.c"
     "fastlog.c"
     "wideband.c"
+    "cel.c"
     "adc.c"
     "led_effects.c"
     "display_next.c"

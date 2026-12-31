@@ -29,7 +29,9 @@ void wbProcess(void);              // called from processADC(), after boostProce
 void wbSave(void);                 // write the stats now, if they changed
 void wbReset(void);
 bool wbEnabled(void);
-uint8_t wbState(void);             // WB_OFF, WB_NOT_READY (warming up), WB_READING or WB_ERROR
+uint8_t wbState(void);             // WB_OFF, WB_NOT_READY (engine not running, or warming up: the first minute under
+                                   // the low end after engine start),
+                                   // WB_READING or WB_ERROR (no signal after that minute, or over the high end: wbMv() tells which)
 bool wbValid(void);                // reading
 float wbAfr(void);                 // gasoline AFR (lambda = AFR / 14.7)
 uint16_t wbMv(void);               // pin voltage, mV (0 when off)
