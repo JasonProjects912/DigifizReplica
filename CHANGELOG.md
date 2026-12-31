@@ -8,7 +8,7 @@ Settings and the odometer carry over from stock firmware. Every new input, warni
 
 | Version | Layout | Git tag | Branch | Built on | Release files |
 | --- | --- | --- | --- | --- | --- |
-| 1.5.0 | 4 MB and 8 MB | `remote-v1.5.0` | `main` | DigifizReplica 254e421 | Yes |
+| 1.5.0 | 4 MB and 8 MB | `remote-v1.5.0`, `remote-v1.5.0-8mb` (one commit) | `main` | DigifizReplica 254e421 | Yes |
 | 1.4.0 | 4 MB | `remote-v1.4.0` | `remote-v1.0.24` | DigifizReplica v1.0.24 | Yes |
 | 1.4.0 | 8 MB | `remote-v1.4.0-8mb` | `main` | DigifizReplica 254e421 | Yes |
 | 1.2.9 | 4 MB | `remote-v1.2.9` | `remote-v1.0.24` | DigifizReplica v1.0.24 | Yes |

@@ -22,7 +22,7 @@ Settings and the odometer carry over from stock firmware, and every new input, w
 | `upstream-ready` | Upstream `main` at 254e421 | A version for Sgw32 to merge: small commits, every cluster type builds, Bluetooth kept on unless you take its Bluetooth-off commit, and the fast log, the 1.5.0 fixes and the check engine light as last, optional commits. Start with [its notes](https://github.com/JasonProjects912/DigifizReplica/blob/upstream-ready/Docs/DigifizRemote/README.md) |
 | `remote-release-files` | No source: files only | Both: the verified files of every release, one folder per version |
 
-Each Remote version has a tag: `remote-v1.0`, `remote-v1.2.9`, `remote-v1.2.9-8mb`, `remote-v1.4.0`, `remote-v1.4.0-8mb` and `remote-v1.5.0` (both layouts, built from the same commit). A tag's diff against its upstream base is the release's `.patch` file. Upstream's own `v*` tags aren't copied here: pushing them would start upstream's release workflow 25 times.
+Each Remote version has a tag: `remote-v1.0`, `remote-v1.2.9`, `remote-v1.2.9-8mb`, `remote-v1.4.0`, `remote-v1.4.0-8mb`, `remote-v1.5.0` and `remote-v1.5.0-8mb` (both 1.5.0 tags are the same commit; the `-8mb` one tells the deploy workflow which layout to rebuild). A tag's diff against its upstream base is the release's `.patch` file. Upstream's own `v*` tags aren't copied here: pushing them would start upstream's release workflow 25 times.
 
 ## Repository additions
 
