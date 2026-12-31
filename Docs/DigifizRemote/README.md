@@ -2,7 +2,7 @@
 
 This branch adds Digifiz Remote to the Digifiz Next firmware. Digifiz Remote is a phone control panel served by the cluster itself. The branch is built on `main` at 254e421 (December 23, 2026), so it merges without conflicts. Take all of it, or only the commits you want.
 
-**Latest (December 29, 2026):** commit 7 adds an optional fast log for tuning, off by default, and a laptop layout for the Remote. It's the last commit, so it's easy to leave out. Details are under [What it adds](#what-it-adds) and [`/api/flog`](#apiflog-commit-7).
+**Latest (December 30, 2026):** commits 8 and 9, published as Digifiz Remote 1.5.0. Commit 8 fixes sensor faults and negative settings in the shared code, and needs nothing else. Commit 9 adds an optional check engine light (the cluster reads its existing check-engine input once the engine has run, with a log of changes) and the Remote's other 1.5.0 changes; it needs commit 7. Each is easy to leave out. Details are under [What it adds](#what-it-adds) and [`/api/cel`](#apicel-commit-9). Before that, commit 7 added the fast log for tuning and a laptop layout.
 
 Digifiz Remote was written for a Digifiz Next MK3 (4 MB layout) by an owner, Jason (GitHub: JasonProjects912), and it has been running on that cluster since December 2026. Owners can also run it as a bookmark in Safari or Chrome on stock firmware.
 
@@ -14,8 +14,10 @@ Digifiz Remote was written for a Digifiz Next MK3 (4 MB layout) by an owner, Jas
 | 2 | Add Digifiz Remote to the Digifiz Next firmware | Needs 1 |
 | 3 | Add Digifiz Remote guides and these notes | Docs only |
 | 4 | Optional: turn off Bluetooth to make room in the 4 MB layout | Needs 2. Drop it to keep Bluetooth |
-| 5–6, 8 on | Notes: what's been tested, and pointers to new commits | Docs only |
+| 5–6, and the notes commits after 7 and 9 | Notes: what's been tested, and pointers to new commits | Docs only |
 | 7 | Optional fast log for tuning, and a laptop layout for the Remote | Needs 2, and in the 4 MB layout also 4: with Bluetooth on the 4 MB build was already within 4.3 KB of full, and this adds about 13 KB. Drop it to leave the fast log out |
+| 8 | Fix sensor faults and negative settings | Yes. Shared code (Next and ReFIZ); no new settings |
+| 9 | Optional check engine light, and Remote 1.5.0 additions | Needs 7 (and 4 in the 4 MB layout). Adds about 7.6 KB. Drop it to leave the check engine light and the Remote's 1.5.0 changes out |
 
 Every commit has been built. What was built and tested is under "What's been tested", below.
 
@@ -56,6 +58,26 @@ Every commit has been built. What was built and tested is under "What's been tes
 - On a wide window (1100 px and up) the Remote puts its cards in two or three columns, with the fast log on top. While recording it shows a live chart, the space bar or M marks, and Chrome and Edge can write straight to a file. Phones keep the single column: card by card the phone layout is the same as before this commit, apart from the fast log card.
 - The user guide gains the fast log, and a one-time iPhone setting that lets an owner leave mobile data on while on the cluster's Wi-Fi (Configure IP › Manual, no router). That's a phone setting, so nothing changes on the cluster.
 
+**Sensor faults and negative settings (commit 8)**
+
+- `adc.c`: a coolant or oil temperature outside -40 to 150 °C (oil 170 °C), or an outside temperature outside -45 to 75 °C, counts as a sensor fault (the fault count goes up and the value isn't updated) instead of a reading. Before, only an open sender (V0 ≥ 4092) or a short (R2 ≤ 0) did, so a corroded plug could read 160 °C and set off the coolant warning, or -60 °C outside.
+- `adc.h`: `SENSOR_FAULTY_STEADY` (255, about 2.5 s of bad readings at the ADC loop's 100 Hz). The oil and outside temperature MFA pages (Next and ReFIZ) and the fuel, coolant and oil warning colours (Next) treat a sensor as faulty only at that count, as the coolant reading already did. A count of 1 used to show dashes, so a loose plug made them flicker.
+- `/set_param`: a negative value goes through `int32_t`. `(uint32_t)valuedouble` is undefined for a negative double, so on the ESP32 a signed setting could be stored as 0. `xparam_set_value()` casts back to the setting's own type.
+
+**Check engine light and the Remote's 1.5.0 changes (commit 9)**
+
+- `cel.c` / `cel.h` (Next; stubs on the other displays) read the existing check-engine input (`checkEng`, low = lit, as `processCHECKEngine()` reads it: the ECU grounds its MIL wire, pin 20 of the Mk3 plug, pin 13 of the service connector on Mk1 and Mk2 boards). `displayUpdate` calls `celUpdate()` after it reads the inputs, 32 times a second; `processCHECKEngine()` runs once a second, too slowly to see the ECU flash it.
+  - It's judged only once the engine has run (300 rpm, as for the wideband) for `cel_delay_s` (default 5 s), so the ECU's key-on bulb check and cranking don't count.
+  - Off, on, or flashing (3 changes within 4 s; the ECU flashes it for a misfire bad enough to damage a catalyst). A steady change counts once the wire has held it for 2.5 s, and the wire must hold a level for 90 ms to count as a change.
+  - A log of the last 16 changes in NVS (namespace `cel`, key `log`, 324 bytes), written from the 1 Hz loop and before sleep, only when it changed. Each has the clock, odometer, rpm, speed, boost and AFR. A light that's on at every start is logged once.
+  - `GET /api/cel` (below) and the `cel_clear` command. One more URI handler (the server allows 24).
+  - The upstream **Check engine action** setting and `processCHECKEngine()` are unchanged.
+- `option_logo_cel` (default 0): the logo (LED 15) is dark, amber while the check engine light is on with the engine running, and flashing with it. The amber overrides the theme and light effects in `render_block_color()`.
+- `remote_status` becomes version 8 (`cel`, `celw`, `celt`). Fast log readings keep the check engine state in bits 12-13 of `bmv`, so a reading is still 16 bytes.
+- Boost: `boost_psi_low` (I16, default 0) is the pressure at the low-end voltage, for gauges that read vacuum. The MFA shows vacuum as 0; the Remote and the fast log show it negative.
+- Wideband: read only with the engine running (300 rpm). Under the low end for over a minute (`WB_WARMUP_MS`) with the engine running is now `WB_ERROR`, instead of warming up for ever; with nothing connected the pin reads 0 V, under the low end.
+- Remote: Check engine light card, a Live readings tile, the wiring check from the 32 Hz wire, and check engine columns in the drive and fast logs; the laptop layout grouped by purpose with links in the header; vacuum calibration and Zero from a fresh reading; the steady fault rule; readings keep coming while any part of the Boost, Wideband or Outside temperature card is on screen (they stopped when its tiles scrolled away); More › What's new.
+
 **ReFIZ and NCA (commit 2)**
 
 The new settings are added to `params_list_refiz.h` (which the NCA also uses) through one shared block, `remote_params.h`, so the shared code builds for every cluster type. The checked update, the start-up fallback and `/api/version` also work on every type, and the NCA gets its own `DFZ-DISPLAY-NCA` tag. The Remote page, `remote_status`, the boost and wideband MFA pages, the logo light and the boost "b" are Next only. Those settings exist on ReFIZ and NCA but do nothing there, and nothing has been tested on those clusters yet.
@@ -67,6 +89,8 @@ The new settings are added to `params_list_refiz.h` (which the NCA also uses) th
 - **Version string.** Nothing here sets `PROJECT_VER`, so builds keep taking it from `git describe`, as they do now. The Remote only displays it.
 - **Boost and wideband pins.** They read the existing intake-pressure (ADC Exp. pin 2, OUT+) and fuel-pressure (pin 4, OUT−) channels, with their own calibration settings. They don't use EXT_ANALOG1/2 from 8d64049. A cluster that uses those pins for your pressure sensors should leave **Boost input** and **Wideband input** at 0.
 - **Fast log memory.** About 48 KB of RAM while Fast log is on, sized down or refused if memory is short. If you'd rather not offer it, drop commit 7: the Remote's fast log card and laptop layout come out with it.
+- **Check engine light and "Additional signals".** In `additional_signals.c`, `getAdditionalCheckEngine()` treats a *high* `checkEng` bit as check engine on, while `processCHECKEngine()` (and commit 9) treat *low* as on, which is what an ECU grounding its MIL wire gives. With an ECU on the wire and Additional signals on, MFA1 would light while the ECU's light is off. Commit 9 doesn't touch that mode; it may be worth checking which polarity is meant.
+- **Check engine log writes.** The log is written only when the light changes, so a few times a drive at most. A light that's on at every start isn't written again.
 - **Settings storage.** All new settings are added by name, near the end of the lists. No existing setting moves, and nothing resets on update. "Fahreheit option" keeps its spelling, because settings are matched by name.
 
 ## What's been tested
@@ -84,7 +108,9 @@ The new settings are added to `params_list_refiz.h` (which the NCA also uses) th
 | Upstream host tests (`ESP32/Digifiz/tests`) | All seven C and Python groups pass on this branch, including the startup check for all three variants and the block colour test that loads the settings list. The web page tests weren't run; this branch doesn't change `digifiz_ws_connect.html` |
 | Commit 7, real cluster | The same firmware as this branch with commit 7, installed over Wi-Fi on the Digifiz Next MK3 (4 MB layout) on December 29, 2026, with every 1.4.0 setting kept. The Remote was opened in Chrome on a laptop. Not driven yet, and boost and wideband are off on that cluster for now |
 | Commit 7 builds (ESP-IDF v5.2.1) | Next 4 MB (907,024 bytes, 138 KB free) and 8 MB, and ReFIZ, all pass the image checks |
-| Remote | 27 browser tests against a simulated cluster (`Remote/test`), on the same Remote source. They include `run30` and `run32` for the fast log and the laptop layout. Layout checks (`test/mobile_geom.py`) compare the phone view card by card between builds |
+| Commits 8 and 9 builds (ESP-IDF v5.2.1) | Next 4 MB (914,688 bytes, 131 KB free) and 8 MB (916,720), and ReFIZ (840,544), all pass the image checks. Commit 8's files also compile on their own for the Next and the ReFIZ. A host test of `cel.c` covers the bulb check, cranking, the start delay, a light on at every start, flashing during and after the delay, clearing, and reading the log back from NVS |
+| Commits 8 and 9, real cluster | Published as Digifiz Remote 1.5.0 on December 30, 2026; the owner is testing it on the Digifiz Next MK3 (4 MB layout). Not driven yet |
+| Remote | 30 browser tests against a simulated cluster (`Remote/test`), on the same Remote source. They include `run30` and `run32` for the fast log and the laptop layout. Layout checks (`test/mobile_geom.py`) compare the phone view card by card between builds |
 
 ## Building
 
@@ -125,6 +151,9 @@ Added through `DIGIFIZ_REMOTE_PARAMS` in `remote_params.h`, except the last, whi
 | `wb_lean_boost` | Lean warning above boost psi x10 | 30 | 0–1000 | The lean warning and the leanest reading count above this boost |
 | `option_remote_home` | Remote as home page | 1 | 0–1 | 1 = the Remote opens at 192.168.4.1, 0 = the original page does (Next only) |
 | `fast_log` | Fast log | 0 | 0–1 | 1 = keep the last 30 s of rpm, speed, boost and AFR at about 100 readings a second in RAM for the Remote (about 48 KB; Next only, commit 7) |
+| `boost_psi_low` | Boost psi at low end x10 | 0 | -150–0 | Pressure at the low-end voltage, psi x10: 0 for a gauge that starts at 0 psi, negative for one that reads vacuum (commit 9) |
+| `option_logo_cel` | Logo light shows check engine | 0 | 0–1 | The logo as a check engine light: dark, amber while it's on with the engine running, flashing with it (commit 9) |
+| `cel_delay_s` | Check engine start delay s | 5 | 1–30 | Seconds the engine must run before the check engine light counts (commit 9) |
 
 ### Web addresses (Digifiz Next)
 
@@ -135,6 +164,7 @@ Added through `DIGIFIZ_REMOTE_PARAMS` in `remote_params.h`, except the last, whi
 | `/classic` | The original page |
 | `/api/version` | JSON: `project`, `version`, `date`, `time`, `idf`, `layout_mb` (from the partition table), `flash_mb`, `slot`, `edition`, `build` (the layout tag), `display`, `trial` (on trial under the start-up fallback) |
 | `/update` | Same upload as before, now checked first (chip, cluster type, layout, size) |
+| `/api/cel` | The check engine light and its log (commit 9), JSON, below |
 | `/api/flog?from=N&max=M` | Fast log readings (commit 7), binary, below. `from` is the sequence number to start at (4294967295 returns none, just the header); `max` is up to 400 (default 250) |
 
 ### `/api/flog` (commit 7)
@@ -159,7 +189,7 @@ Little-endian. A 24-byte header, then `count` readings of 16 bytes each.
 | `spd10` | u16 | Speed x10 from the sensor, unsmoothed, in the cluster's units (mph with Miles on) |
 | `bst100` | i16 | Boost, psi x100; -32768 when the boost input is off |
 | `afr100` | u16 | Gasoline AFR x100; 0 when the wideband is off, warming up or in error |
-| `bmv` | u16 | Boost pin, mV |
+| `bmv` | u16 | Bits 0–11: boost pin mV. Bits 12–13: check engine light (commit 9: 0 engine off or inside the start delay, 1 off, 2 on, 3 flashing; 0 before commit 9) |
 | `wmv` | u16 | Bits 0–11: wideband pin mV. Bits 12–13: wideband state (0 off, 1 warming up, 2 reading, 3 error). Bit 14: overboost warning. Bit 15: lean warning |
 
 ### New commands (Digifiz Next, over `/ws`)
@@ -170,12 +200,29 @@ Little-endian. A 24-byte header, then `count` readings of 16 bytes each.
 | `boost_reset=0` / `boost_reset=1` | Clears the peak since reset, the overboost count and the time in boost; `1` also clears the all-time peak |
 | `wb_reset=0` | Clears the leanest reading and the lean warning count |
 | `beep_test=0` | Beeps for 3 s |
+| `cel_clear=0` | Clears the check engine log (commit 9). The state at that moment counts as already seen |
 
-### `remote_status`, version 7
+### `/api/cel` (commit 9)
+
+`{"v":1,"state":2,"wire":1,"wait":0,"delay":5,"log":[[time,odo,state,flags,rpm,spd10,bst10,afr10,secs],...]}`, oldest first.
 
 | Field | Meaning |
 | --- | --- |
-| `v` | Format version (7). The Remote turns features on by this number |
+| `state` | 0 engine off or inside the start delay, 1 off, 2 on, 3 flashing |
+| `wire` | 1 while the ECU grounds the wire (debounced), whatever the engine is doing |
+| `wait` | Tenths of a second until it's judged, while the engine runs inside the start delay |
+| `delay` | The start delay, s |
+| log `time` | The cluster's clock in seconds, its own local time read as UTC (the firmware sets the clock with `mktime()` and no time zone); 0 if the clock wasn't set |
+| log `odo` | Odometer, whole units as the cluster shows it |
+| log `state`, `flags` | 1 went off, 2 came on, 3 flashing; flags bit 0: found that way when the start delay ended |
+| log `rpm`, `spd10`, `bst10`, `afr10` | At that moment; speed x10 in the cluster's units, boost psi x10 (-32768 none), AFR x10 (0 none) |
+| log `secs` | For flashing, how long it flashed (0 while it still is) |
+
+### `remote_status`, version 8
+
+| Field | Meaning |
+| --- | --- |
+| `v` | Format version (8 since commit 9, 7 before). The Remote turns features on by this number |
 | `rpm`, `spd`, `cool`, `oil`, `amb`, `fuel` | Readings; -999 means no reading |
 | `odo`, `up` | Odometer and uptime |
 | `in`, `lamp` | Input register bits and lamp states |
@@ -187,9 +234,10 @@ Little-endian. A 24-byte header, then `count` readings of 16 bytes each.
 | `bst`, `bmv`, `bpk`, `bov`, `bt`, `bon` | Boost (psi), pin mV, peaks (peak x10, its rpm, all-time x10, its rpm), overboost count, seconds in boost, overboost now |
 | `wb`, `wbs`, `wbmv`, `wbk`, `wbn`, `wbl` | AFR, sensor state, pin mV, leanest (AFR x100, boost x10, rpm), lean warning count, lean warning now |
 | `ar` | Outside temperature sensor resistance, ohms |
+| `cel`, `celw`, `celt` | Check engine light (as `state` in `/api/cel`), the wire, and tenths of a second until it's judged (commit 9) |
 | `sg` | The 23 digit codes the display is lighting, so the Remote can draw the cluster exactly |
 
 ## Guides for owners
 
 - [User guide](user-guide.md): setting up and using the Remote, card by card
-- [Boost gauge and wideband wiring](boost-and-wideband-wiring.md): an AEM X-Series gauge and wideband on the ADC Exp. plug, with a two-resistor divider
+- [Boost gauge and wideband wiring](boost-and-wideband-wiring.md): an AEM X-Series gauge and wideband on the ADC Exp. plug, with a two-resistor divider, and gauges that read vacuum
