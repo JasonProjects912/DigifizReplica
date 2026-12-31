@@ -1224,7 +1224,7 @@ void displayMFAType(uint8_t mfaType) {
             break;
         case MFA_STATE_OIL_TEMP:
             display.mfa_dots&=0b00;
-            if (getFaultyMask().oil_faulty)
+            if (getFaultyMask().oil_faulty >= SENSOR_FAULTY_STEADY)
             {
                 setFloatDot(false);
                 display.mfa_digit_1 = DIGIT_NUMBER_MINUS;
@@ -1251,7 +1251,7 @@ void displayMFAType(uint8_t mfaType) {
             break;
         case MFA_STATE_AIR_TEMP:
             display.mfa_dots&=0b00;
-            if (getFaultyMask().air_faulty)
+            if (getFaultyMask().air_faulty >= SENSOR_FAULTY_STEADY)
             {
                 setFloatDot(false);
                 display.mfa_digit_1 = DIGIT_NUMBER_MINUS;

@@ -297,7 +297,10 @@ static esp_err_t set_param_post_handler(httpd_req_t *req)
             u.f = (float)value_item->valuedouble;
             uval = u.u32;
         } else {
-            uval = (uint32_t)value_item->valuedouble;
+            // A negative value (a signed setting) goes through int32_t: converting a negative double straight to
+            // uint32_t is undefined. xparam_set_value() casts back to the setting's own type.
+            double dv = value_item->valuedouble;
+            uval = dv < 0 ? (uint32_t)(int32_t)dv : (uint32_t)dv;
         }
     } else if (cJSON_IsString(value_item)) {
         // Try to parse string as a number

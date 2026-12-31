@@ -167,6 +167,9 @@ void read_initial_adc_values();
 void log_sensor_data();
 
 /** @brief Get bitmask indicating currently detected faulty sensors. */
+// Each count goes up by one per bad reading (about 100 a second) and back to 0 on a good one. A sensor shows as
+// faulty once it reaches this, about 2.5 s of bad readings in a row, so a loose plug doesn't make it flicker.
+#define SENSOR_FAULTY_STEADY 255
 DeviceSensorsFaulty getFaultyMask();
 
 #ifdef __cplusplus

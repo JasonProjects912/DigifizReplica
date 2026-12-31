@@ -1093,7 +1093,7 @@ void displayMFAType(uint8_t mfaType) {
             break;
         case MFA_STATE_OIL_TEMP:
             display.mfa_dots&=0b00;
-            if (getFaultyMask().oil_faulty)
+            if (getFaultyMask().oil_faulty >= SENSOR_FAULTY_STEADY)
             {
                 setFloatDot(false);
                 display.mfa_digit_1 = DIGIT_NUMBER_MINUS;
@@ -1120,7 +1120,7 @@ void displayMFAType(uint8_t mfaType) {
             break;
         case MFA_STATE_AIR_TEMP:
             display.mfa_dots&=0b00;
-            if (getFaultyMask().air_faulty)
+            if (getFaultyMask().air_faulty >= SENSOR_FAULTY_STEADY)
             {
                 setFloatDot(false);
                 display.mfa_digit_1 = DIGIT_NUMBER_MINUS;
@@ -1473,9 +1473,9 @@ static void update_block_color_alerts(uint32_t now)
                                  getCoolantTemperature(), getOilTemperature() };
     DeviceSensorsFaulty faults = getFaultyMask();
     bool valid[BLOCK_COUNT] = {
-        true, !speed_shows_gear, !faults.fuel_faulty,
-        !faults.coolant_faulty && values[BLOCK_COOLANT] >= -50 && values[BLOCK_COOLANT] <= 200,
-        !faults.oil_faulty && values[BLOCK_OIL] >= -50 && values[BLOCK_OIL] <= 200 &&
+        true, !speed_shows_gear, faults.fuel_faulty < SENSOR_FAULTY_STEADY,
+        faults.coolant_faulty < SENSOR_FAULTY_STEADY && values[BLOCK_COOLANT] >= -50 && values[BLOCK_COOLANT] <= 200,
+        faults.oil_faulty < SENSOR_FAULTY_STEADY && values[BLOCK_OIL] >= -50 && values[BLOCK_OIL] <= 200 &&
             shown_mfa_type == MFA_STATE_OIL_TEMP &&
             digifiz_parameters.mfaState.value == MFA_STATE_OIL_TEMP && !uptimeDisplayEnabled
     };
