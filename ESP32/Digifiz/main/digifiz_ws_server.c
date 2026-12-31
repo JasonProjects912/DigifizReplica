@@ -29,6 +29,7 @@
 #include "display_next.h"
 #include "adc.h"
 #include "fastlog.h"
+#include "cel.h"
 #include <stdlib.h>
 
 
@@ -297,7 +298,10 @@ static esp_err_t set_param_post_handler(httpd_req_t *req)
             u.f = (float)value_item->valuedouble;
             uval = u.u32;
         } else {
-            uval = (uint32_t)value_item->valuedouble;
+            // A negative value (a signed setting) goes through int32_t: converting a negative double straight to
+            // uint32_t is undefined. xparam_set_value() casts back to the setting's own type.
+            double dv = value_item->valuedouble;
+            uval = dv < 0 ? (uint32_t)(int32_t)dv : (uint32_t)dv;
         }
     } else if (cJSON_IsString(value_item)) {
         // Try to parse string as a number
@@ -594,6 +598,28 @@ static const httpd_uri_t api_flog = {
     .uri = "/api/flog",
     .method = HTTP_GET,
     .handler = api_flog_handler,
+    .user_ctx = NULL};
+
+// The check engine light and its log of changes, as JSON (see cel.h)
+static esp_err_t api_cel_handler(httpd_req_t *req)
+{
+    size_t n = 192 + CEL_LOG_MAX * 72;
+    char *out = malloc(n);
+    if (!out) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Not enough memory");
+        return ESP_FAIL;
+    }
+    size_t len = celLogJson(out, n);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    esp_err_t r = len ? httpd_resp_send(req, out, len) : httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Log too long");
+    free(out);
+    return r;
+}
+static const httpd_uri_t api_cel = {
+    .uri = "/api/cel",
+    .method = HTTP_GET,
+    .handler = api_cel_handler,
     .user_ctx = NULL};
 #endif
 
@@ -1089,6 +1115,9 @@ esp_err_t digifiz_register_uri_handler(httpd_handle_t server)
     if (ret)
         goto _ret;
     ret = httpd_register_uri_handler(server, &api_flog);
+    if (ret)
+        goto _ret;
+    ret = httpd_register_uri_handler(server, &api_cel);
     if (ret)
         goto _ret;
 #endif

@@ -1581,6 +1581,26 @@
    "id": "7d3d8823"
   },
   {
+   "name": "Logo light shows check engine",
+   "value": 0,
+   "info": "Use the logo as a check engine light: dark until the engine's check engine light is on with the engine running, then amber; it flashes when the ECU flashes it",
+   "type": "uint8_t",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "id": "c3e1a001"
+  },
+  {
+   "name": "Check engine start delay s",
+   "value": 5,
+   "info": "Seconds the engine must run before the check engine light counts, so the key-on bulb check and cranking don't",
+   "type": "uint8_t",
+   "min": 1,
+   "max": 30,
+   "step": 1,
+   "id": "c3e1a002"
+  },
+  {
    "name": "Overheat beeper",
    "value": 0,
    "info": "Also beep while the coolant warning is on (needs the beeper on)",
@@ -1649,6 +1669,16 @@
    "max": 1000,
    "step": 1,
    "id": "680287ae"
+  },
+  {
+   "name": "Boost psi at low end x10",
+   "value": 0,
+   "info": "Pressure at the Boost mV at 0 psi voltage, psi x10: 0 for a gauge that starts at 0 psi (AEM 30-0309), negative for one that reads vacuum (-147 = -14.7 psi, about -30 inHg)",
+   "type": "int16_t",
+   "min": -150,
+   "max": 0,
+   "step": 1,
+   "id": "b0057e10"
   },
   {
    "name": "Overboost psi x10",

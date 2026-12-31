@@ -12,7 +12,7 @@ setInterval(function(){document.getElementById('wsStatus').className='x'},500);<
 <div id="About" style="display:none">Copyright 2021-2025<br><strong>4 MB legacy firmware / partition layout</strong> &mdash; v2.1.0<br></div></body></html>`;
 // Simulated firmware: 'stock' (original page at /) or 'remote' (built-in Remote at /, original at /classic)
 const FWS = { mode: 'stock', layout: 4, downUntil: 0, uploads: [] };
-const REMOTE_ONLY = ['12-hour clock', 'Logo light', 'Overheat beeper', 'Engine size cc', 'Economy calibration %', 'Boost input', 'Boost mV at 0 psi', 'Boost mV at full scale', 'Boost full scale psi x10', 'Overboost psi x10', 'Boost page b', 'Wideband input', 'Wideband mV at low end', 'Wideband mV at high end', 'Wideband AFR at low end x100', 'Wideband AFR at high end x100', 'Lean warning AFR x100', 'Lean warning above boost psi x10', 'Remote as home page', 'Fast log'];
+const REMOTE_ONLY = ['12-hour clock', 'Logo light', 'Overheat beeper', 'Engine size cc', 'Economy calibration %', 'Boost input', 'Boost mV at 0 psi', 'Boost mV at full scale', 'Boost full scale psi x10', 'Boost psi at low end x10', 'Overboost psi x10', 'Boost page b', 'Wideband input', 'Wideband mV at low end', 'Wideband mV at high end', 'Wideband AFR at low end x100', 'Wideband AFR at high end x100', 'Lean warning AFR x100', 'Lean warning above boost psi x10', 'Remote as home page', 'Fast log', 'Logo light shows check engine', 'Check engine start delay s'];
 function paramsFor() { const j = dev.params(); if (FWS.mode === 'stock') j.params = j.params.filter(p => !REMOTE_ONLY.includes(p.name)); return j; }
 const srv = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -47,6 +47,8 @@ const srv = http.createServer((req, res) => {
     }); return;
   }
   // Firmware 1.5.0's fast log (binary, see fastlog.h); 404 on stock firmware or when the test sets noFlog
+  if (u.pathname === '/api/cel') { if (FWS.mode !== 'remote' || dev.state.noCel) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(dev.cel())); }
   if (u.pathname === '/api/flog') { if (FWS.mode !== 'remote' || dev.state.noFlog) { res.writeHead(404); return res.end('Not found'); }
     const ab = dev.flog(+u.searchParams.get('from') || 0, Math.min(400, +u.searchParams.get('max') || 250)); res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); return res.end(Buffer.from(ab)); }
   if (u.pathname === '/params' && u.searchParams.get('type') === 'params') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(paramsFor())); }

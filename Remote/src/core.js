@@ -7,7 +7,7 @@ function DR(env) {
     wifiOff: /^wifi auto off$/i, mfaEn: /^mfa option enable$/i, auto: /^auto brightness$/i,
     bright: /^brightness level$/i, spd: /^speed coefficient$/i, rpm: /^rpm coefficient$/i,
     tank: /^fuel tank capacity$/i, backR: /^back r color$/i, backG: /^back g color$/i, backB: /^back b color$/i,
-    clock12: /^12-hour clock$/i, logo: /^logo light$/i,
+    clock12: /^12-hour clock$/i, logo: /^logo light$/i, logoCel: /^logo light shows check engine$/i, celDelay: /^check engine start delay s$/i,
     mainR: /^main r color$/i, maxRpm: /^maximum rpm$/i, mainG: /^main g color$/i, mainB: /^main b color$/i,
     redSeg: /^redline segments$/i, custom: /^custom scheme$/i, rpmMode: /^rpm color mode$/i, rpmThr: /^rpm alert threshold$/i, rpmHys: /^rpm alert hysteresis$/i,
     rpmR: /^rpm alert r$/i, rpmG: /^rpm alert g$/i, rpmB: /^rpm alert b$/i, blinkMs: /^color alert blink period ms$/i,
@@ -17,7 +17,7 @@ function DR(env) {
     buzz: /^buzzer option$/i, hotBeep: /^overheat beeper$/i, cc: /^engine size cc$/i, ecal: /^economy calibration %$/i, consum: /^consumption sensor option$/i,
     fx: /^led effect$/i, fxHue: /^effect hue$/i, fxVal: /^effect value$/i, testMode: /^test mode$/i, inv03: /^invert 0\.3 bar input$/i,
     cmin: /^min\. coolant temp\.$/i, cmax: /^max\. coolant temp\.$/i,
-    bIn: /^boost input$/i, bLo: /^boost mv at 0 psi$/i, bHi: /^boost mv at full scale$/i, bFs: /^boost full scale psi x10$/i, bWarn: /^overboost psi x10$/i, bLetter: /^boost page b$/i,
+    bIn: /^boost input$/i, bLo: /^boost mv at 0 psi$/i, bHi: /^boost mv at full scale$/i, bFs: /^boost full scale psi x10$/i, bPlo: /^boost psi at low end x10$/i, bWarn: /^overboost psi x10$/i, bLetter: /^boost page b$/i,
     wIn: /^wideband input$/i, wLo: /^wideband mv at low end$/i, wHi: /^wideband mv at high end$/i, wAlo: /^wideband afr at low end x100$/i,
     wAhi: /^wideband afr at high end x100$/i, wLean: /^lean warning afr x100$/i, wLeanB: /^lean warning above boost psi x10$/i,
     aB: /^air thermistor beta$/i, aR: /^air default resistance$/i, fl: /^fast log$/i
@@ -84,7 +84,10 @@ function DR(env) {
     '.flmap{width:100%;table-layout:fixed;border-collapse:collapse;font:12px/1.2 "SF Mono",ui-monospace,Menlo,monospace;margin-top:8px;font-variant-numeric:tabular-nums}.flmap th{color:var(--mut);font-weight:500;padding:4px 2px;text-align:center}.flmap td{text-align:center;padding:5px 1px;border:1px solid var(--bg);border-radius:4px;background:#14171a;color:#59626a}.flmap td small{display:block;font-size:9px;opacity:.7}.flmap td.fr{background:#123a5c;color:#cfe6ff}.flmap td.fg{background:#14452a;color:#c9f5d9}.flmap td.fy{background:#5a4210;color:#ffe2a8}.flmap td.fx{background:#5c1914;color:#ffd2cc}.flmap th.rp{text-align:right;padding-right:6px;width:40px}.fllg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}.fllg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}' +
     '#fastChart{display:none;width:100%;height:250px;margin-top:10px;border-radius:12px;background:#0b0d0e;border:1px solid var(--line)}' +
     '#fastPulls .pl{font-size:14px;padding:7px 0;border-top:1px solid var(--line)}#fastPulls .pl:first-of-type{border-top:0}#fastKeys{display:none}#fastOpt{margin-top:12px}' +
-    '#dr.wide{max-width:1468px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:flex-start}#dr.wide .wtop{flex:1 0 100%}#dr.wide .wcol{flex:1 1 0;min-width:0}' +
+    '#dr.wide{max-width:1468px}#dr.wide .wgh{font-size:19px;font-weight:700;color:var(--tx);letter-spacing:0;text-transform:none;margin:22px 4px 10px}' +
+    '#dr.wide .wgrp:first-child .wgh{margin-top:6px}#dr.wide .wcols{display:flex;gap:12px;align-items:flex-start}#dr.wide .wcol{flex:1 1 0;min-width:0}' +
+    '#wnav{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;flex:1;margin:0 16px}#wnav a{color:var(--mut);text-decoration:none;font-size:14px;font-weight:600;padding:6px 10px;border-radius:14px}' +
+    '#wnav a:hover{color:var(--tx);background:var(--card)}' +
     '@media (min-width:1100px){header{padding-left:max(16px,calc(50vw - 722px));padding-right:max(16px,calc(50vw - 722px))}' +
       '#savebar div{max-width:1444px}#fastCard.rec #fastChart{display:block}#fastKeys{display:block}.flmap{max-width:760px}}' +
     '.prog{height:10px;border-radius:6px;background:#262b2f;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}' +
@@ -111,7 +114,8 @@ function DR(env) {
     '#savebar.dirty span{color:var(--acc);font-weight:600}' +
     '#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-20px);opacity:0;z-index:9;background:#fff;color:#111;font-weight:600;padding:10px 16px;border-radius:12px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}' +
     '#toast.on{opacity:1;transform:translateX(-50%)}#toast.err{background:var(--bad);color:#fff}' +
-    '.warn{color:var(--acc)}';
+    '.warn{color:var(--acc)}' +
+    '.cell{border-top:1px solid var(--line);padding:9px 0}.cell b{font-weight:600}.cell small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.cell .fx{color:var(--bad)}.cell .on{color:var(--acc)}.nt{color:var(--tx)}';
 
   var H =
     '<header><h1>Digifiz <b>Remote</b></h1><div id="conn"><i></i><span>Connecting…</span></div></header>' +
@@ -165,9 +169,9 @@ function DR(env) {
       '<label class="f" for="bstWarn">Overboost warning above (<span id="bstWU">psi</span>)</label><div class="g2"><input id="bstWarn" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0 = off"><button data-a="bstWarnSet">Set warning</button></div>' +
       '<p class="mut" id="bstWarnN"></p>' +
       '<details id="bstCal"><summary>Calibration</summary>' +
-      '<p class="mut" style="margin-top:0">The pin voltage at 0 psi and at full scale. The defaults suit an AEM 0\u201315 psi gauge output (0.5\u20134.5 V) through a 10k/15k divider.</p>' +
-      '<div class="g2"><label class="f" style="margin:0">mV at 0 psi<input id="bstLo" type="number" inputmode="numeric"></label><label class="f" style="margin:0">mV at full scale<input id="bstHi" type="number" inputmode="numeric"></label></div>' +
-      '<label class="f" for="bstFs">Full scale (psi)</label><input id="bstFs" type="number" inputmode="decimal" step="0.1">' +
+      '<p class="mut" style="margin-top:0" id="bstCalN">The pin voltage at 0 psi and at full scale. The defaults suit an AEM 0\u201315 psi gauge output (0.5\u20134.5 V) through a 10k/15k divider.</p>' +
+      '<div class="g2"><label class="f" style="margin:0"><span id="bstLoL">mV at 0 psi</span><input id="bstLo" type="number" inputmode="numeric"></label><label class="f" style="margin:0">mV at full scale<input id="bstHi" type="number" inputmode="numeric"></label></div>' +
+      '<div class="g2"><label class="f" id="bstPloL">Low end (psi)<input id="bstPlo" type="number" inputmode="decimal" step="0.1" max="0" min="-15"></label><label class="f"><span>Full scale (psi)</span><input id="bstFs" type="number" inputmode="decimal" step="0.1"></label></div>' +
       '<div class="g2" style="margin-top:10px"><button data-a="bstZero">Zero (engine off)</button><button class="p" data-a="bstCalSet">Set calibration</button></div>' +
       '<p class="mut" id="bstCalRes">Zero with the key on and the engine off: both points move so the reading now becomes 0 psi.</p></details></div></section>' +
     '<section class="c" id="wbCard"><h2>Wideband</h2>' +
@@ -185,6 +189,14 @@ function DR(env) {
       '<div class="g2"><label class="f" style="margin:0">mV at low end<input id="wbLo" type="number" inputmode="numeric"></label><label class="f" style="margin:0">AFR at low end<input id="wbAlo" type="number" inputmode="decimal" step="0.01"></label></div>' +
       '<div class="g2"><label class="f">mV at high end<input id="wbHi" type="number" inputmode="numeric"></label><label class="f">AFR at high end<input id="wbAhi" type="number" inputmode="decimal" step="0.01"></label></div>' +
       '<button class="p" data-a="wbCalSet" style="margin-top:10px">Set calibration</button><p class="mut" id="wbCalRes"></p></details></div></section>' +
+    '<section class="c" id="celCard" style="display:none"><h2>Check engine light</h2>' +
+      '<div class="tiles" id="celTiles"></div><p class="mut" id="celNow"></p>' +
+      tg('logoCel', 'Show it on the logo', 'The PHL logo stays dark until it\u2019s on, then lights amber and flashes with it') +
+      '<label class="f" for="celDl">Start delay (seconds)</label><div class="g2"><input id="celDl" type="number" inputmode="numeric" min="1" max="30"><button data-a="celDlSet">Set</button></div>' +
+      '<p class="mut" id="celDlN">How long the engine runs before the light counts, so the key-on bulb check and cranking don\u2019t.</p>' +
+      '<h2 style="margin:16px 0 0">Log</h2><div id="celLog"></div>' +
+      '<div class="g2" style="margin-top:10px"><button data-a="celRef">Refresh</button><button data-a="celClr">Clear log</button></div>' +
+      '<p class="mut">The cluster keeps the last 16 changes, with the key off too. A light that\u2019s on at every start, from a code you know about, is logged once.</p></section>' +
     '<section class="c" id="ambCard"><h2>Outside temperature</h2>' +
       '<p class="mut" style="margin-top:0">Pick the sensor your car has. The firmware starts out set for the MK1/MK2 sensor, so an MK3 or later sensor reads far too cold until you change it.</p>' +
       '<div class="tiles" id="ambTiles" style="margin-top:12px"></div>' +
@@ -211,6 +223,7 @@ function DR(env) {
       '<div class="res" id="thmRes"></div>' +
       '<label class="f" for="wcSel">Warning colour</label><select id="wcSel">' + WSTY.map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join('') + '</select>' +
       '<p class="mut" id="wcRes"></p>' + tg('logo', 'Logo light', 'The PHL logo on the faceplate') +
+      tg('logoCel', 'Logo light shows check engine', 'Dark until the check engine light is on with the engine running, then amber') +
       '<p class="mut">A theme sets the display colour and, when it\u2019s on, the top light strip. Tap Save to keep it.</p>') +
     '<section class="c" id="sbCard"><h2>Style builder</h2>' +
       '<p class="mut" style="margin-top:0">Pick a colour for each part and check the preview, then apply it. The themes above stay as they are.</p>' +
@@ -305,7 +318,15 @@ function DR(env) {
     '<section class="c"><details id="cmdD"><summary>Command line</summary><div class="g2" style="grid-template-columns:1fr auto"><input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. ntc_r 0"><button data-a="cmd" style="width:auto;min-width:80px">Send</button></div>' +
       '<div class="g3" style="margin-top:8px"><button data-a="cmdQ" data-c="about 0">About</button><button data-a="cmdQ" data-c="ntc_r 0">Sensor ohms</button><button data-a="cmdQ" data-c="adc 0">Raw inputs</button></div>' +
       '<div id="log"></div><p class="mut">Commands go straight to the cluster, the same as on the original page. Some change settings or reset counters; the three buttons above only read. A command needs a value after it, such as <b>ntc_r 0</b>.</p></details></section>' +
-    c('More', '<button data-a="portal">Open the original page</button><p class="mut">Wi-Fi name &amp; password and segment colors are there.</p>') +
+    c('More', '<button data-a="portal">Open the original page</button><p class="mut">Wi-Fi name &amp; password and segment colors are there.</p>' +
+      '<details id="wnD" style="margin-top:12px"><summary>What\u2019s new in 1.5.0</summary><ul class="mut" style="margin:0;padding-left:18px">' +
+      '<li><b>Check engine light</b> (Remote firmware): the cluster reads the ECU\u2019s check engine wire once the engine has run for a start delay, shows Off, On or Flashing on its own card, keeps a log of changes, and can light the PHL logo as a check engine light.</li>' +
+      '<li><b>Fast log</b> for tuning: about 100 readings a second of rpm, speed, boost and AFR, with pulls, marks and an AFR map.</li>' +
+      '<li><b>On a laptop</b>: cards grouped by what they\u2019re for, with links at the top, and a live chart while recording.</li>' +
+      '<li><b>Boost</b>: gauges that also read vacuum, and Zero always uses a fresh reading.</li>' +
+      '<li><b>Wideband</b>: Engine off and No signal instead of warming up forever.</li>' +
+      '<li><b>Sensors</b>: an impossible temperature counts as a fault, and a loose plug no longer makes a warning flicker.</li></ul>' +
+      '<p class="mut">The full change log and the guides are in the <a href="https://github.com/JasonProjects912/DigifizReplica/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:var(--acc)">Digifiz Remote change log</a> on GitHub (needs internet).</p></details>') +
     '</main><div id="savebar"><div><span id="saveTx">All changes saved</span><button class="p" data-a="save">Save to cluster</button></div></div><div id="toast"></div>';
 
   function alCard(k, t, lb, sw, sub, note, noTest) {
@@ -382,10 +403,24 @@ function DR(env) {
     calcSpd(); calcRpm();
     wideLayout();
   }
-  // Laptop layout: on a wide window the cards go into two or three columns, packed by height when the page
-  // loads (and again only if the window changes width or a card appears or goes), so a card that grows later
-  // only pushes its own column down. The fast log goes full width on top. Phones keep the single column.
+  // Laptop layout: on a wide window (1100 px and up) the cards are grouped by what they're for, each group
+  // under a heading with its cards packed into two or three columns, and the header gets links to the groups.
+  // It's laid out when the page loads, and again only if the window changes width or a card appears or goes,
+  // so a card that grows later only pushes its own column down. Phones keep the single column, in its own order.
   var WL = null, WL_CARDS = null;
+  var WL_GROUPS = [
+    ['Tuning', ['fastCard', 'bstCard', 'wbCard', 'pkCard']],
+    ['Driving', ['MFA display', 'Live readings', 'tripCard', 'Clock', 'Odometer']],
+    ['Warnings', ['celCard', 'revCard', 'coolCard', 'oilCard', 'fuelCard', 'spdwCard', 'gearCard', 'bzCard']],
+    ['Calibration and sensors', ['Calibrate speedometer', 'Calibrate tach', 'Fuel tank', 'ambCard', 'wireCard']],
+    ['Look and lights', ['Brightness', 'Colour theme', 'sbCard', 'fxCard', 'topCard']],
+    ['Fuel and service', ['flCard', 'ecCard', 'svCard']],
+    ['Setup', ['Units & options', 'Backup & restore', 'Firmware', 'All settings', 'Command line', 'More']]];
+  function wlKey(c) {
+    if (c.id) return c.id;
+    var h = c.querySelector('h2') || c.querySelector('summary') || c.querySelector('b');
+    return h ? h.textContent.trim() : '';
+  }
   function wideLayout(force) {
     var dr = $('#dr'); if (!WL_CARDS) WL_CARDS = [].slice.call(dr.children);
     var w = window.innerWidth, n = w >= 1600 ? 3 : w >= 1100 ? 2 : 1;
@@ -393,17 +428,32 @@ function DR(env) {
     if (!force && WL && WL.n === n && WL.vis === vis) return;
     var y = window.scrollY;
     WL_CARDS.forEach(function (c) { dr.appendChild(c); });
-    [].slice.call(dr.querySelectorAll('.wcol,.wtop')).forEach(function (e) { e.parentNode.removeChild(e); });
+    [].slice.call(dr.children).forEach(function (e) { if (WL_CARDS.indexOf(e) < 0) dr.removeChild(e); });
+    var nav = $('#wnav'); if (nav) nav.parentNode.removeChild(nav);
     dr.classList.toggle('wide', n > 1); WL = { n: n, vis: vis };
     if (n > 1) {
-      var top = document.createElement('div'), cols = [];
-      top.className = 'wtop'; dr.appendChild(top); top.appendChild($('#fastCard'));
-      for (var i = 0; i < n; i++) { var d = document.createElement('div'); d.className = 'wcol'; dr.appendChild(d); cols.push(d); }
-      WL_CARDS.forEach(function (c) {
-        if (c.id === 'fastCard') return;
-        var k = 0; for (var j = 1; j < n; j++) if (cols[j].offsetHeight < cols[k].offsetHeight) k = j;
-        cols[k].appendChild(c);
+      var byKey = {}, used = [];
+      WL_CARDS.forEach(function (c) { byKey[wlKey(c)] = c; });
+      var groups = WL_GROUPS.map(function (g) { return [g[0], g[1].map(function (k) { var c = byKey[k]; if (c) used.push(c); return c; }).filter(Boolean)]; });
+      var rest = WL_CARDS.filter(function (c) { return used.indexOf(c) < 0; });
+      if (rest.length) groups[groups.length - 1][1] = groups[groups.length - 1][1].concat(rest); // anything new goes under Setup
+      nav = document.createElement('nav'); nav.id = 'wnav'; nav.setAttribute('aria-label', 'Groups');
+      groups.forEach(function (g, gi) {
+        var shown = g[1].some(function (c) { return c.style.display !== 'none'; });
+        var sec = document.createElement('div'); sec.className = 'wgrp'; sec.id = 'wg' + gi; if (!shown) sec.style.display = 'none';
+        var h = document.createElement('h2'); h.className = 'wgh'; h.textContent = g[0]; sec.appendChild(h);
+        dr.appendChild(sec);
+        var cards = g[1];
+        if (cards[0] && cards[0].id === 'fastCard') { var top = document.createElement('div'); top.className = 'wtop'; top.appendChild(cards[0]); sec.appendChild(top); cards = cards.slice(1); }
+        var row = document.createElement('div'), cols = []; row.className = 'wcols'; sec.appendChild(row);
+        for (var i = 0; i < n; i++) { var d = document.createElement('div'); d.className = 'wcol'; row.appendChild(d); cols.push(d); }
+        cards.forEach(function (c) {
+          var k = 0; for (var j = 1; j < n; j++) if (cols[j].offsetHeight < cols[k].offsetHeight) k = j;
+          cols[k].appendChild(c);
+        });
+        if (shown) { var a = document.createElement('a'); a.href = '#wg' + gi; a.textContent = g[0]; a.addEventListener('click', function (ev) { ev.preventDefault(); var hh = document.querySelector('header').offsetHeight; window.scrollTo({ top: Math.max(0, h.getBoundingClientRect().top + window.scrollY - hh - 12), behavior: 'smooth' }); }); nav.appendChild(a); }
       });
+      var hd = document.querySelector('header'); hd.insertBefore(nav, $('#conn'));
     }
     window.scrollTo(0, y);
   }
@@ -455,7 +505,8 @@ function DR(env) {
     ['250 0', 'Coolant', tmp], ['249 0', 'Oil', tmp], ['248 0', 'Outside', tmp],
     ['247 0', 'Fuel', function (v, u) { return u.gal ? (v / 3.785).toFixed(1) + ' gal' : v.toFixed(1) + ' L'; }]];
   function tmp(v, u) { return u.f ? Math.round(v * 9 / 5 + 32) + '°F' : Math.round(v) + '°C'; }
-  $('#tiles').innerHTML = LIVE.map(function (x, i) { return '<div class="tile"><small>' + x[1] + '</small><div class="v" id="lv' + i + '">—</div></div>'; }).join('');
+  $('#tiles').innerHTML = LIVE.map(function (x, i) { return '<div class="tile"><small>' + x[1] + '</small><div class="v" id="lv' + i + '">—</div></div>'; }).join('') +
+    '<div class="tile" id="lvCelT" style="display:none"><small>Check engine</small><div class="v" id="lvCel">—</div></div>';
   $('#tiles').style.display = 'none';
   function liveLoop() {
     if (!liveOn) return;
@@ -488,12 +539,14 @@ function DR(env) {
   }
   function ok(v) { return typeof v === 'number' && v > -900; }
   function onStat(o) {
-    var u = U(), vals = [o.spd, o.rpm, o.cool, o.oil, o.amb, o.fuel], bad = [false, false, o.flt[0], o.flt[1], o.flt[3], o.flt[2]];
+    var u = U(), vals = [o.spd, o.rpm, o.cool, o.oil, o.amb, o.fuel], bad = [false, false, fltOn(o, 0), fltOn(o, 1), fltOn(o, 3), fltOn(o, 2)];
     LV.st = Date.now();
     if (liveOn) LIVE.forEach(function (x, i) {
       $('#lv' + i).innerHTML = bad[i] ? '<span class="bad">No signal</span>' : ok(vals[i]) ? x[2](vals[i], u) : '—';
     });
-    var nb = ['coolant', 'oil temp', 'fuel', 'outside temp'].filter(function (n, i) { return o.flt[i]; });
+    var nb = ['coolant', 'oil temp', 'fuel', 'outside temp'].filter(function (n, i) { return fltOn(o, i); });
+    $('#lvCelT').style.display = liveOn && celFw() ? '' : 'none';
+    if (liveOn && celFw()) $('#lvCel').innerHTML = celNowTx(o)[0];
     $('#liveNote').textContent = nb.length ? 'No signal from the ' + nb.join(', ') + ' sender: the wire is open or shorted, or nothing is connected.' : '';
     if (liveOn || wireOn || LOG.on) pkAdd(o);
     if (LOG.on && Date.now() - (LOG.lt || 0) >= 440) { LOG.lt = Date.now(); logAdd(o); }
@@ -505,10 +558,14 @@ function DR(env) {
     bstRender();
     wbRender();
     ambRender();
+    celRender();
   }
 
   // ---- Peaks and drive log
   var PK = null, LOG = { on: false, rows: [], t0: 0 };
+  // A sensor counts as faulty once the cluster has had steady bad readings (it counts them; 255 is about 2.5 s), as
+  // the cluster's own display does, so a loose plug doesn't make it flicker. Order: coolant, oil, fuel, outside.
+  function fltOn(o, i) { return !!(o && o.flt && o.flt[i] >= 255); }
   function pkReset() { PK = { rpm: 0, spd: 0, cool: null, oil: null, bst: null, wbl: null }; pkDraw(); }
   // Under boost, for the wideband: at least the lean-warning boost, and never under 1 psi (as the cluster counts it)
   function wbBoosted(o) { return ok(o.bst) && o.bst * 10 >= Math.max(10, val('wLeanB') || 0); }
@@ -530,7 +587,7 @@ function DR(env) {
   }
   function logAdd(o) {
     if (LOG.rows.length >= 20000) return logStop('The log is full (about 2 hours). ');
-    LOG.rows.push([((Date.now() - LOG.t0) / 1000).toFixed(1), Math.round(o.rpm), o.spd.toFixed(1), o.cool, o.oil, o.amb, o.fuel, Math.floor(o.odo / 3600), ok(o.bst) ? o.bst : null, o.wbs === 2 && ok(o.wb) ? o.wb : null]);
+    LOG.rows.push([((Date.now() - LOG.t0) / 1000).toFixed(1), Math.round(o.rpm), o.spd.toFixed(1), o.cool, o.oil, o.amb, o.fuel, Math.floor(o.odo / 3600), ok(o.bst) ? o.bst : null, o.wbs === 2 && ok(o.wb) ? o.wb : null, o.cel]);
     var sec = Math.round((Date.now() - LOG.t0) / 1000);
     $('#logRes').textContent = 'Recording: ' + Math.floor(sec / 60) + ' min ' + (sec % 60) + ' s, ' + LOG.rows.length + ' readings.';
   }
@@ -538,9 +595,9 @@ function DR(env) {
     LOG.on = false; $('#logB').textContent = 'Start recording'; poll();
     if (!LOG.rows.length) { $('#logRes').textContent = (pre || '') + 'Nothing was recorded.'; return; }
     var u = U(), tc = function (c) { return c <= -900 ? '' : u.f ? Math.round(c * 9 / 5 + 32) : Math.round(c); };
-    var csv = ['time_s,rpm,speed_' + (u.mi ? 'mph' : 'kmh') + ',coolant_' + (u.f ? 'F' : 'C') + ',oil_' + (u.f ? 'F' : 'C') + ',outside_' + (u.f ? 'F' : 'C') + ',fuel_' + (u.gal ? 'gal' : 'L') + ',odometer' + (LOG.b ? ',boost_' + (u.mi ? 'psi' : 'bar') : '') + (LOG.w ? (u.mi ? ',afr' : ',lambda') : '')]
+    var csv = ['time_s,rpm,speed_' + (u.mi ? 'mph' : 'kmh') + ',coolant_' + (u.f ? 'F' : 'C') + ',oil_' + (u.f ? 'F' : 'C') + ',outside_' + (u.f ? 'F' : 'C') + ',fuel_' + (u.gal ? 'gal' : 'L') + ',odometer' + (LOG.b ? ',boost_' + (u.mi ? 'psi' : 'bar') : '') + (LOG.w ? (u.mi ? ',afr' : ',lambda') : '') + (LOG.c ? ',check_engine' : '')]
       .concat(LOG.rows.map(function (r) { return [r[0], r[1], r[2], tc(r[3]), tc(r[4]), tc(r[5]), u.gal ? (r[6] / 3.785).toFixed(1) : r[6], r[7]].concat(LOG.b ? [r[8] == null ? '' : u.mi ? r[8].toFixed(1) : (r[8] * PSI_BAR).toFixed(2)] : [])
-        .concat(LOG.w ? [r[9] == null ? '' : u.mi ? r[9].toFixed(2) : (r[9] / 14.7).toFixed(3)] : []).join(','); })).join('\n');
+        .concat(LOG.w ? [r[9] == null ? '' : u.mi ? r[9].toFixed(2) : (r[9] / 14.7).toFixed(3)] : []).concat(LOG.c ? [CEL_W[r[10]] || ''] : []).join(','); })).join('\n');
     var n = new Date(), nm = 'digifiz-drive-' + ymd() + '-' + pad(n.getHours()) + pad(n.getMinutes()) + '.csv';
     saveFile(nm, csv + '\n');
     $('#logRes').textContent = (pre || '') + 'Saved ' + LOG.rows.length + ' readings as ' + nm + '.';
@@ -610,7 +667,7 @@ function DR(env) {
     dec.prev = t;
     var b = v.getInt16(o + 8, true), a = v.getUint16(o + 10, true);
     return { t: t + dec.add, rpm: v.getUint16(o + 4, true), spd: v.getUint16(o + 6, true) / 10, bp: b === -32768 ? null : b / 100,
-      af: a ? a / 100 : null, bmv: v.getUint16(o + 12, true), w: v.getUint16(o + 14, true) };
+      af: a ? a / 100 : null, bmv: v.getUint16(o + 12, true) & 4095, cel: v.getUint16(o + 12, true) >> 12 & 3, w: v.getUint16(o + 14, true) };
   }
   function fastEach(parts, f) {
     var dec = { prev: null, add: 0 };
@@ -631,11 +688,11 @@ function DR(env) {
   function pullAt(w, t) { var l = w.a; while (w.i < l.length && l[w.i].t1 < t) w.i++; return w.i < l.length && l[w.i].t0 <= t ? l[w.i].n : 0; }
   function markAt(w, t) { var m = []; while (w.i < w.a.length && w.a[w.i].t <= t) m.push(w.a[w.i++].n); return m.join(' '); }
   function tmpAt(w, t) { while (w.i < w.a.length && w.a[w.i][0] <= t) w.v = w.a[w.i++]; return w.v || w.a[0] || null; }
-  function fastRowCsv(r, t0, u, tv, pull, mark) {
+  function fastRowCsv(r, t0, u, tv, pull, mark, cl) {
     var tc = function (c) { return c == null ? '' : u.f ? Math.round(c * 9 / 5 + 32) : Math.round(c); }, w = r.w;
     return ((r.t - t0) / 1000).toFixed(3) + ',' + r.rpm + ',' + r.spd.toFixed(1) + ',' +
       (r.bp == null ? '' : u.mi ? r.bp.toFixed(2) : (r.bp * PSI_BAR).toFixed(3)) + ',' + (r.af == null ? '' : r.af.toFixed(2)) + ',' + (r.af == null ? '' : (r.af / 14.7).toFixed(3)) + ',' +
-      r.bmv + ',' + (w & 4095) + ',' + ((w >> 12) & 3) + ',' + ((w >> 14) & 1) + ',' + ((w >> 15) & 1) + ',' +
+      r.bmv + ',' + (w & 4095) + ',' + ((w >> 12) & 3) + ',' + ((w >> 14) & 1) + ',' + ((w >> 15) & 1) + ',' + (cl ? r.cel : '') + ',' +
       (tv ? tc(tv[1]) + ',' + tc(tv[2]) + ',' + tc(tv[3]) : ',,') + ',' + (pull || '') + ',' + (mark || '') + '\n';
   }
   function fastBst(p, u) { return u.mi ? p.toFixed(1) + ' psi' : (p * PSI_BAR).toFixed(2) + ' bar'; }
@@ -649,8 +706,8 @@ function DR(env) {
     if (o.thr) h.push('# pulls: boost above ' + fastBst(o.thr, u) + ' for at least 1 s (a dip under 1 s stays in the same pull), with 3 s before and 2 s after, numbered in the pull column\n');
     h.push('# AFR delay used for the map: ' + (o.delay || 0) + ' ms (the afr column is always as read)\n');
     h.push('# rpm and speed: the cluster works them out about 32 times a second, so each value repeats for about 3 readings; boost and AFR are read at every reading. Speed comes straight from the speed sensor, without the speedometer\u2019s smoothing, in the cluster\u2019s units\n');
-    h.push('# columns: time from the first reading; boost and AFR are blank when there is no reading; wb_state 0 off, 1 warming up, 2 reading, 3 error; overboost and lean_warning are 1 while the cluster\u2019s warning is on; coolant, oil and outside temperatures are read about twice a second and blank if the sensor reads faulty; pull is the pull number; marker is the mark number where Mark was pressed; a summary is at the end\n');
-    h.push('time_s,rpm,speed_' + (u.mi ? 'mph' : 'kmh') + ',boost_' + (u.mi ? 'psi' : 'bar') + ',afr,lambda,boost_mv,wb_mv,wb_state,overboost,lean_warning,coolant_' + (u.f ? 'F' : 'C') +
+    h.push('# columns: time from the first reading; boost and AFR are blank when there is no reading; wb_state 0 off, 1 not ready (engine not running, or warming up), 2 reading, 3 error (wb_mv under the low end: no signal for over a minute with the engine running; over the high end: the controller\u2019s sensor error); overboost and lean_warning are 1 while the cluster\u2019s warning is on; check_engine is the engine\u2019s check engine light, 0 engine not running or inside the start delay, 1 off, 2 on, 3 flashing (a misfire), blank when the firmware doesn\u2019t log it; coolant, oil and outside temperatures are read about twice a second and blank if the sensor reads faulty; pull is the pull number; marker is the mark number where Mark was pressed; a summary is at the end\n');
+    h.push('time_s,rpm,speed_' + (u.mi ? 'mph' : 'kmh') + ',boost_' + (u.mi ? 'psi' : 'bar') + ',afr,lambda,boost_mv,wb_mv,wb_state,overboost,lean_warning,check_engine,coolant_' + (u.f ? 'F' : 'C') +
       ',oil_' + (u.f ? 'F' : 'C') + ',outside_' + (u.f ? 'F' : 'C') + ',pull,marker\n');
     return h;
   }
@@ -664,9 +721,11 @@ function DR(env) {
       (st.keep === 'pulls' ? '; ' + st.written + ' written (just the pulls)' : '') +
       (st.gaps ? '; ' + st.gaps + ' readings missed (Wi-Fi gaps longer than the cluster\u2019s buffer)' : '') + (st.restarts ? '; the cluster restarted ' + st.restarts + ' time(s)' : '') + '\n'];
     f.push('# pulls: ' + (st.pulls.length ? st.pulls.map(function (p) { return fastPullTx(p, st.t0, u); }).join('; ') : 'none') + '\n');
+    if (st.cl) f.push('# check engine light flashed (a misfire): ' + (st.celF.length ? st.celF.map(function (c) { return 'at ' + ((c.t - st.t0) / 1000).toFixed(1) + ' s for ' + Math.max(0.1, (c.e - c.t) / 1000).toFixed(1) + ' s'; }).join('; ') : 'never') + '\n');
     f.push('# marks: ' + (st.marks.length ? st.marks.map(function (m) { return m.n + ' at ' + ((m.t - st.t0) / 1000).toFixed(1) + ' s'; }).join('; ') : 'none') + '\n');
     return f;
   }
+  function fastCelLogged(log) { return (log.meta || []).some(function (m) { return m[0] === 'check engine light'; }); }
   function fastName(kind, chip, d) {
     var c = (chip || '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 32);
     return 'digifiz-fastlog-' + (c ? c + '-' : '') + (kind === 'last' ? 'last30-' : '') + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.csv';
@@ -677,9 +736,10 @@ function DR(env) {
       ['firmware', (FW && FW.version) || 'unknown'], ['remote', 'Digifiz Remote 1.5.0'],
       ['units', (u.mi ? 'mph, psi' : 'km/h, bar') + ', ' + (u.f ? 'F' : 'C') + '; AFR is gasoline AFR, lambda = AFR / 14.7'],
       ['boost input', pin(val('bIn'))], ['wideband input', pin(val('wIn'))]];
-    if (val('bIn') > 0) m.push(['boost calibration', val('bLo') + ' mV = 0 psi, ' + val('bHi') + ' mV = ' + (val('bFs') / 10) + ' psi; overboost warning ' + (val('bWarn') ? (val('bWarn') / 10) + ' psi' : 'off')]);
+    if (val('bIn') > 0) m.push(['boost calibration', val('bLo') + ' mV = ' + (key('bPlo') ? val('bPlo') / 10 : 0) + ' psi, ' + val('bHi') + ' mV = ' + (val('bFs') / 10) + ' psi; overboost warning ' + (val('bWarn') ? (val('bWarn') / 10) + ' psi' : 'off')]);
     if (val('wIn') > 0) m.push(['wideband calibration', val('wLo') + ' mV = AFR ' + (val('wAlo') / 100).toFixed(2) + ', ' + val('wHi') + ' mV = AFR ' + (val('wAhi') / 100).toFixed(2) +
       '; lean warning ' + (val('wLean') ? 'AFR ' + (val('wLean') / 100).toFixed(2) + ' above ' + (val('wLeanB') / 10) + ' psi' : 'off')]);
+    if (celFw()) m.push(['check engine light', 'logged, read once the engine has run ' + val('celDelay') + ' s']);
     if (key('cc')) m.push(['engine', val('cc') + ' cc']);
     var rl = store('dr_rev_limit'); if (rl) m.push(['rev limit', rl + ' rpm']);
     return m;
@@ -754,8 +814,8 @@ function DR(env) {
   }
   // Temperatures from the status feed, on the cluster's clock
   function fastTemp(o) {
-    var v = function (x, bad) { return ok(x) && !bad ? x : null; }, f = o.flt || [];
-    var tv = [v(o.cool, f[0]), v(o.oil, f[1]), v(o.amb, f[3])];
+    var v = function (x, bad) { return ok(x) && !bad ? x : null; };
+    var tv = [v(o.cool, fltOn(o, 0)), v(o.oil, fltOn(o, 1)), v(o.amb, fltOn(o, 3))];
     if (FL.tcLast == null) { FL.tmp0 = tv; return; }
     var t = Math.round(FL.tcLast + (Date.now() - FL.tcWall)), l = FL.tmp[FL.tmp.length - 1];
     if (l && t < l[0]) t = l[0];
@@ -782,7 +842,7 @@ function DR(env) {
   }
   function fastStart(file) {
     FL = { on: true, seq: null, parts: [], pending: [], n: 0, gaps: 0, t0: Date.now(), lastSave: Date.now(), tmp: [], tmpSaved: 0, fails: 0, span: 0, kind: 'drive',
-      opts: fastOpts(), dec: { prev: null, add: 0 }, marks: [], live: [] };
+      opts: fastOpts(), dec: { prev: null, add: 0 }, marks: [], live: [], cel: celFw() };
     FL.P = pullNew(FL.opts.thr); FL.meta = fastMeta('drive');
     if (ST) fastTemp(ST);
     if (file) {
@@ -804,7 +864,7 @@ function DR(env) {
     while (i < q.length && q[i].t <= cut) {
       var r = q[i++], pull = pullAt(FL.wpp, r.t), mark = markAt(FL.wmp, r.t), tv = tmpAt(FL.wtp, r.t);
       if (FL.opts.keep === 'pulls' && !pull) continue;
-      s += fastRowCsv(r, FL.t0c, u, tv, pull, mark); FL.wN++;
+      s += fastRowCsv(r, FL.t0c, u, tv, pull, mark, FL.cel); FL.wN++;
     }
     if (i) FL.wq = q.slice(i);
     if (s) fastWrite(s);
@@ -828,7 +888,7 @@ function DR(env) {
           for (var i = 0; i < h.count; i++) {
             r = fastDec(FL.dec, v, i * FL_SB);
             if (FL.t0c == null) { FL.t0c = r.t; if (FL.tmp0) FL.tmp.push([r.t, FL.tmp0[0], FL.tmp0[1], FL.tmp0[2]]); }
-            pullStep(FL.P, r); FL.live.push([r.t, r.rpm, r.bp, r.af]);
+            pullStep(FL.P, r); FL.live.push([r.t, r.rpm, r.bp, r.af, FL.cel ? r.cel : 0]);
             if (FL.ws) FL.wq.push(r);
           }
           FL.tcLast = r.t; FL.tcWall = Date.now(); FL.span = Math.max(0.001, (r.t - FL.t0c) / 1000);
@@ -878,7 +938,7 @@ function DR(env) {
     step(0).then(function () {
       b.disabled = false;
       if (!n) { $('#fastRes').textContent = 'Nothing to save yet: the cluster starts keeping readings when Fast log is turned on.'; return; }
-      var tv = null; if (ST) { var f = ST.flt || [], v = function (x, bad) { return ok(x) && !bad ? x : null; }; tv = [0, v(ST.cool, f[0]), v(ST.oil, f[1]), v(ST.amb, f[3])]; }
+      var tv = null; if (ST) { var v = function (x, bad) { return ok(x) && !bad ? x : null; }; tv = [0, v(ST.cool, fltOn(ST, 0)), v(ST.oil, fltOn(ST, 1)), v(ST.amb, fltOn(ST, 3))]; }
       opts.keep = 'drive';
       fastSave({ parts: parts, n: n, gaps: 0, tmp: tv ? [tv] : [], marks: [], meta: fastMeta('last'), kind: 'last', opts: opts, t0: Date.now() });
     }, function (e) {
@@ -894,14 +954,15 @@ function DR(env) {
     var u = U(), o = log.opts || { thr: 2, delay: 0, keep: 'drive' }, P = pullNew(o.thr || 2), t0 = null, tLast = 0;
     fastEach(log.parts, function (r) { if (t0 == null) t0 = r.t; tLast = r.t; pullStep(P, r); });
     var keep = log.kind !== 'last' && o.keep === 'pulls' ? 'pulls' : 'drive', d = o.delay || 0, out = wrote ? null : fastHead(log, u), s = '', written = 0;
-    var cells = {}, anyB = false, anyW = false, cutN = 0, cutEnd = -1, q = [], qi = 0;
+    var cells = {}, anyB = false, anyW = false, cutN = 0, cutEnd = -1, q = [], qi = 0, cl = fastCelLogged(log), celF = [], celOn = null;
     var tmp = (log.tmp || []).slice().sort(function (a, b) { return a[0] - b[0]; });
     var pw = { a: P.list, i: 0 }, mw = { a: (log.marks || []).slice().sort(function (a, b) { return a.t - b.t; }), i: 0 }, tw = { a: tmp, i: 0, v: null };
     fastEach(log.parts, function (r) {
       var pull = pullAt(pw, r.t), mark = markAt(mw, r.t), tv = tmpAt(tw, r.t);
       if (keep === 'pulls' && !pull) return;
       written++;
-      if (out) { s += fastRowCsv(r, t0, u, tv, pull, mark); if (s.length > 65536) { out.push(s); s = ''; } }
+      if (out) { s += fastRowCsv(r, t0, u, tv, pull, mark, cl); if (s.length > 65536) { out.push(s); s = ''; } }
+      if (cl) { if (r.cel === 3) { if (!celOn) celF.push(celOn = { t: r.t, e: r.t }); else celOn.e = r.t; } else celOn = null; }
       if (r.bp != null) anyB = true; if (r.af != null) anyW = true;
       // Map: the AFR read now belongs to the rpm and boost of d ms ago
       var bi = 0; if (r.bp != null) for (var k = 0; k < FL_BST.length; k++) if (r.bp >= FL_BST[k][0] && r.bp < FL_BST[k][1]) { bi = k; break; }
@@ -916,13 +977,14 @@ function DR(env) {
       var x = cells[ri + ',' + c.bi] || (cells[ri + ',' + c.bi] = [0, 0]); x[0] += r.af; x[1]++;
     });
     var span = t0 != null ? (tLast - t0) / 1000 : 0, rate = span > 0 ? (log.n - 1) / span : 0;
-    var st = { n: log.n, span: span, rate: rate, gaps: log.gaps, restarts: log.restarts, pulls: P.list, marks: mw.a, written: written, keep: keep, t0: t0 };
+    var st = { n: log.n, span: span, rate: rate, gaps: log.gaps, restarts: log.restarts, pulls: P.list, marks: mw.a, written: written, keep: keep, t0: t0, cl: cl, celF: celF };
     var nm = wrote ? wrote.file : fastName(log.kind, o.chip, new Date());
     if (out) { if (s) out.push(s); out = out.concat(fastFoot(st, u)); saveFile(nm, out); }
     $('#fastRes').textContent = (pre || '') + 'Saved ' + fmtN(log.n) + ' readings (' + span.toFixed(1) + ' s, about ' + Math.round(rate) + ' a second)' +
       (keep === 'pulls' ? ', ' + fmtN(written) + ' of them in pulls,' : '') + (wrote ? ' to ' : ' as ') + nm + '.' +
       (P.list.length ? ' ' + P.list.length + (P.list.length === 1 ? ' pull.' : ' pulls.') : '') +
-      (log.gaps ? ' ' + fmtN(log.gaps) + ' readings were missed while the phone wasn\u2019t keeping up.' : '') + (wrote && wrote.err ? ' Some of the file may not have been written.' : '');
+      (log.gaps ? ' ' + fmtN(log.gaps) + ' readings were missed while the phone wasn\u2019t keeping up.' : '') +
+      (celF.length ? ' The check engine light flashed (a misfire) at ' + celF.map(function (f) { return ((f.t - t0) / 1000).toFixed(1) + ' s'; }).join(', ') + '.' : '') + (wrote && wrote.err ? ' Some of the file may not have been written.' : '');
     fastPullsShow(P.list, t0, false);
     fastMap(cells, anyB, anyW, { cut: rate > 0 ? cutN / rate : cutN / 100, delay: d });
   }
@@ -963,6 +1025,7 @@ function DR(env) {
       { k: 3, lab: u.mi ? 'AFR' : 'LAMBDA', col: '#3ddc84', lo: 10, hi: 18, fmt: function (v) { return u.mi ? v.toFixed(1) : (v / 14.7).toFixed(2); }, ref: 14.7 }];
     var lh = (H - 8) / 3;
     L.forEach(function (p) { if (p[2] != null) { if (p[2] > lanes[1].hi - 1) lanes[1].hi = Math.ceil(p[2] + 1); if (p[2] < lanes[1].lo) lanes[1].lo = Math.floor(p[2]); } });
+    g.fillStyle = 'rgba(255,90,79,.22)'; var cf = null; L.forEach(function (p, i) { var on = p[4] === 3; if (on && cf == null) cf = p[0]; if (cf != null && (!on || i === L.length - 1)) { g.fillRect(x(Math.max(cf, tS)), 0, Math.max(2, x(p[0]) - x(Math.max(cf, tS))), H); cf = null; } });
     FL.P.list.forEach(function (p) { if (p.t1 < tS || p.t0 > tE) return; g.fillStyle = 'rgba(255,163,26,.10)'; g.fillRect(x(Math.max(p.t0, tS)), 0, x(Math.min(p.t1, tE)) - x(Math.max(p.t0, tS)), H); });
     lanes.forEach(function (ln, i) {
       var y0 = 4 + i * lh, y = function (v) { return y0 + lh - 6 - (Math.max(ln.lo, Math.min(ln.hi, v)) - ln.lo) / (ln.hi - ln.lo) * (lh - 22); }, last = null;
@@ -996,7 +1059,7 @@ function DR(env) {
   function slowPoll() {
     clearTimeout(SP.t);
     if (SP.busy || d.hidden || liveOn || wireOn || LOG.on || FL.on || ST == null) return;
-    var bc = (SP.vis.bst && bstOn()) || (SP.vis.wb && wbOn()) || (SP.vis.amb && ambFw()), pc = SP.vis.th || SP.vis.sb, t0 = Date.now();
+    var bc = (SP.vis.bst && bstOn()) || (SP.vis.wb && wbOn()) || (SP.vis.amb && ambFw()) || (SP.vis.cel && celFw()), pc = SP.vis.th || SP.vis.sb, t0 = Date.now();
     if (!bc && !pc) return;
     function again(ms) { SP.busy = false; clearTimeout(SP.t); SP.t = setTimeout(slowPoll, Math.max(200, ms - (Date.now() - t0))); }
     SP.busy = true;
@@ -1014,7 +1077,57 @@ function DR(env) {
     if (!window.IntersectionObserver) { SP.vis[k] = true; return; }
     new IntersectionObserver(function (es) { var was = SP.vis[k]; SP.vis[k] = es[es.length - 1].isIntersecting; if (SP.vis[k] && !was) slowPoll(); }).observe(e);
   }
-  spWatch('#thFace', 'th'); spWatch('#sbPrev', 'sb'); spWatch('#bstTiles', 'bst'); spWatch('#wbTiles', 'wb'); spWatch('#ambTiles', 'amb');
+  spWatch('#thFace', 'th'); spWatch('#sbPrev', 'sb'); spWatch('#bstCard', 'bst'); spWatch('#wbCard', 'wb'); spWatch('#ambCard', 'amb'); spWatch('#celCard', 'cel'); // the whole card, so readings keep coming while you're in its calibration
+
+  // ---- Check engine light (status v8 and /api/cel). The cluster reads the ECU's check engine wire 32 times a second
+  // and only judges it once the engine has run for the start delay, so the key-on bulb check and cranking don't count.
+  // It keeps the last 16 changes in its memory. State: 0 engine off or starting, 1 off, 2 on, 3 flashing.
+  var CEL = { log: null, t: 0, busy: false, last: null }, CEL_W = ['not running', 'off', 'on', 'flashing'];
+  function celFw() { return !!(ST && ST.v >= 8 && key('celDelay') && env.cel); }
+  function celNowTx(o) {
+    if (!o || o.cel == null) return ['\u2014', ''];
+    if (o.cel === 3) return ['<span class="bad">Flashing</span>', 'The ECU is flashing it: a misfire bad enough to damage a catalyst. Back off, then check the misfire counts with VCDS.'];
+    if (o.cel === 2) return ['<span class="warn">On</span>', 'The ECU has a fault code stored. VCDS shows which one.'];
+    if (o.cel === 1) return ['<span class="nt">Off</span>', 'The ECU isn\u2019t showing a fault.'];
+    if (ok(o.rpm) && o.rpm >= 300) return ['<span class="nt">Starting</span>', 'Read in ' + Math.max(1, Math.ceil((o.celt || 0) / 10)) + ' s, once the engine has run for the start delay.'];
+    return ['<span class="nt">Engine off</span>', 'It\u2019s only read with the engine running, because at key-on the ECU lights it to check the bulb.'];
+  }
+  function celRender() {
+    if (!celFw()) return;
+    var o = ST || {}, n = celNowTx(o), off = o.cel === 0 && !(ok(o.rpm) && o.rpm >= 300);
+    $('#celTiles').innerHTML = [['Now', n[0]], ['ECU wire', o.celw ? 'Lit' : '<span class="nt">Not lit</span>']]
+      .map(function (x) { return '<div class="tile"><small>' + x[0] + '</small><div class="v">' + x[1] + '</div></div>'; }).join('');
+    $('#celNow').textContent = n[1] + (off ? (o.celw ? ' The wire is lit now, so the cluster can see it.' :
+      ' The wire isn\u2019t lit now. With the key on and the engine off the ECU normally lights it, so check its wire to the cluster (pin 20 of the Mk3 plug, or pin 13 of the service connector on Mk1 and Mk2 boards).') : '');
+    var dl = $('#celDl'); if (d.activeElement !== dl) dl.value = val('celDelay');
+    // The log, while the card is on screen: when the state changes, and every 15 s
+    if (SP.vis.cel && !CEL.busy && (CEL.log == null || o.cel !== CEL.last || Date.now() - CEL.t > 15000)) celFetch();
+    CEL.last = o.cel;
+    if (CEL.log == null) $('#celLog').innerHTML = '<p class="mut" style="margin:6px 0 0">Loading\u2026</p>';
+  }
+  function celFetch() {
+    CEL.busy = true;
+    return env.cel().then(function (j) { CEL.busy = false; CEL.t = Date.now(); CEL.log = j && j.log || []; celLogDraw(); return true; },
+      function () { CEL.busy = false; CEL.t = Date.now(); return false; });
+  }
+  // The cluster's clock, kept as its own local time
+  function celWhen(t) {
+    if (!t) return 'Clock not set';
+    try { return new Date(t * 1000).toLocaleString([], { timeZone: 'UTC', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return new Date(t * 1000).toUTCString(); }
+  }
+  function celLogDraw() {
+    var u = U(), L = (CEL.log || []).slice().reverse();
+    if (!L.length) { $('#celLog').innerHTML = '<p class="mut" style="margin:6px 0 0">Nothing logged yet.</p>'; return; }
+    $('#celLog').innerHTML = L.map(function (e) {
+      var s = e[2], start = e[3] & 1, w = s === 3 ? 'Flashing' : s === 2 ? (start ? 'On' : 'Came on') : (start ? 'Off' : 'Went off');
+      if (start) w += ' at start';
+      if (s === 3) w += e[8] ? ', for ' + e[8] + ' s' : ', still flashing';
+      var x = [celWhen(e[0]), fmtN(e[1]) + (u.mi ? ' mi' : ' km'), fmtN(e[4]) + ' rpm', Math.round(e[5] / 10) + (u.mi ? ' mph' : ' km/h')];
+      if (e[6] !== -32768) x.push(fmtB(e[6] / 10));
+      if (e[7]) x.push(fmtW(e[7] / 10));
+      return '<div class="cell"><b class="' + (s === 3 ? 'fx' : s === 2 ? 'on' : '') + '">' + w + '</b><small>' + x.join(' \u00b7 ') + '</small></div>';
+    }).join('');
+  }
 
   // ---- Boost (firmware 1.3.0: status v4 and the boost input settings). Off by default; the cluster does the work.
   var PSI_BAR = 0.0689476;
@@ -1031,7 +1144,11 @@ function DR(env) {
     $('#bstWarn').placeholder = w ? 'now ' + (u.mi ? (w / 10).toFixed(1) : (w / 10 * PSI_BAR).toFixed(2)) : '0 = off';
     $('#bstWarnN').textContent = w ? 'On: above ' + fmtB(w / 10) + ' the MFA jumps to the boost page and flashes in its warning colour until boost drops back. Enter 0 to turn it off.' :
       'Off. Enter a pressure to make the MFA jump to the boost page and flash above it.';
-    [['#bstLo', val('bLo')], ['#bstHi', val('bHi')], ['#bstFs', val('bFs') / 10]].forEach(function (x) { var e = $(x[0]); if (d.activeElement !== e && !e.dataset.ed) e.value = String(x[1]); });
+    var vac = !!key('bPlo');
+    $('#bstPloL').style.display = vac ? '' : 'none'; $('#bstLoL').textContent = vac ? 'mV at the low end' : 'mV at 0 psi';
+    $('#bstCalN').textContent = vac ? 'The pin voltage and pressure at each end of the gauge\u2019s range. The defaults suit an AEM 0\u201315 psi gauge output (0.5\u20134.5 V) through a 10k/15k divider, with a low end of 0. For a gauge that also reads vacuum, enter its low end as a negative pressure: \u221214.7 psi for \u221230 inHg. The MFA shows vacuum as 0; the Remote and the fast log show it.' :
+      'The pin voltage at 0 psi and at full scale. The defaults suit an AEM 0\u201315 psi gauge output (0.5\u20134.5 V) through a 10k/15k divider.';
+    [['#bstLo', val('bLo')], ['#bstHi', val('bHi')], ['#bstFs', val('bFs') / 10]].concat(vac ? [['#bstPlo', val('bPlo') / 10]] : []).forEach(function (x) { var e = $(x[0]); if (d.activeElement !== e && !e.dataset.ed) e.value = String(x[1]); });
     var pk = o.bpk || [0, 0, 0, 0], v = ok(o.bst), lo = val('bLo'), hi = val('bHi');
     $('#bstTiles').innerHTML = [['Boost now', v ? fmtB(o.bst) : '<span class="bad">No reading</span>'], ['Pin voltage', ((o.bmv || 0) / 1000).toFixed(2) + ' V'],
       ['Peak', pk[0] ? fmtB(pk[0] / 10) + '<small>at ' + fmtN(pk[1]) + ' rpm</small>' : '—'], ['All-time peak', pk[2] ? fmtB(pk[2] / 10) + '<small>at ' + fmtN(pk[3]) + ' rpm</small>' : '—'],
@@ -1050,7 +1167,7 @@ function DR(env) {
     setP('bIn', on ? +$('#bstPin').value || 1 : 0).then(function () { toast(on ? 'Boost input on. Tap Save.' : 'Boost input off. Tap Save.'); render(); bstRender(); pkDraw(); slowPoll(); });
   });
   $('#bstPin').addEventListener('change', function () { var v = +this.value; setP('bIn', v).then(function () { toast('Reading pin ' + (v === 1 ? 2 : 4) + '. Tap Save.'); render(); }); });
-  ['#bstLo', '#bstHi', '#bstFs'].forEach(function (q) { $(q).addEventListener('input', function () { this.dataset.ed = 1; }); });
+  ['#bstLo', '#bstHi', '#bstFs', '#bstPlo'].forEach(function (q) { $(q).addEventListener('input', function () { this.dataset.ed = 1; }); });
 
   // ---- Wideband (firmware 1.4.0: status v6 and the wideband input settings). Off by default; AFR with Miles on, lambda off.
   function wbFw() { return !!(ST && ST.v >= 6 && key('wIn')); }
@@ -1072,14 +1189,16 @@ function DR(env) {
     [['#wbLo', val('wLo')], ['#wbHi', val('wHi')], ['#wbAlo', (val('wAlo') / 100).toFixed(2)], ['#wbAhi', (val('wAhi') / 100).toFixed(2)]].forEach(function (x) {
       var e = $(x[0]); if (d.activeElement !== e && !e.dataset.ed) e.value = String(x[1]);
     });
-    var k = o.wbk || [0, 0, 0], s = o.wbs;
-    $('#wbTiles').innerHTML = [['Mixture now', s === 2 && ok(o.wb) ? fmtW(o.wb) : s === 1 ? 'Warming up' : '<span class="bad">' + (s === 3 ? 'Sensor error' : 'No reading') + '</span>'],
+    var k = o.wbk || [0, 0, 0], s = o.wbs, wv = ((o.wbmv || 0) / 1000).toFixed(2) + ' V', nosig = s === 3 && (o.wbmv || 0) + 60 < val('wLo'), off = s === 1 && !(o.rpm >= 300);
+    $('#wbTiles').innerHTML = [['Mixture now', s === 2 && ok(o.wb) ? fmtW(o.wb) : off ? 'Engine off' : s === 1 ? 'Warming up' : '<span class="bad">' + (nosig ? 'No signal' : s === 3 ? 'Sensor error' : 'No reading') + '</span>'],
       ['Pin voltage', ((o.wbmv || 0) / 1000).toFixed(2) + ' V'],
       ['Leanest under boost', k[0] ? fmtW(k[0] / 100) + '<small>at ' + fmtB(k[1] / 10) + ', ' + fmtN(k[2]) + ' rpm</small>' : '\u2014'],
       ['Lean warnings', String(o.wbn || 0)]]
       .map(function (t) { return '<div class="tile"><small>' + t[0] + '</small><div class="v">' + t[1] + '</div></div>'; }).join('');
-    $('#wbNote').innerHTML = s === 1 ? 'Warming up: the controller puts out under 0.5 V until its sensor is hot. The MFA shows dashes and nothing is counted yet.' :
-      s === 3 ? 'Sensor error: the pin is at ' + ((o.wbmv || 0) / 1000).toFixed(2) + ' V, above the calibrated range (the controller puts out over 4.5 V for a sensor fault). Check the sensor and its plug.' :
+    $('#wbNote').innerHTML = off ? 'Engine off: the wideband is only read while the tach shows the engine running, because with the key on and the engine off a hot sensor reads open air. The pin is at ' + wv + ', so you can still check the wiring.' :
+      s === 1 ? 'Warming up: the controller puts out under 0.5 V until its sensor is hot, usually within 30 seconds. The MFA shows dashes and nothing is counted yet. If it\u2019s still under that a minute after the engine starts, this says No signal.' :
+      nosig ? 'No signal: the pin has been at ' + wv + ', under the calibrated range, for over a minute with the engine running. Nothing is connected, the controller has no power, or it has a fault. Check its wiring and fuse, and its status light.' :
+      s === 3 ? 'Sensor error: the pin is at ' + wv + ', above the calibrated range (the controller puts out over 4.5 V for a sensor fault). Check the sensor and its plug.' :
       o.wbl ? '<b class="warn">Lean under boost now.</b>' : 'Updates about once a second while this card is on screen. Leanest counts above ' + lbt + ' of boost.';
   }
   function wbCmd() {
@@ -1112,7 +1231,7 @@ function DR(env) {
     if (!live && SP.vis.amb && !AMB.busy && Date.now() - AMB.t > 4000) {
       AMB.busy = true; ambRes().then(function () { AMB.busy = false; ambRender(); }, function () { AMB.busy = false; AMB.t = Date.now(); });
     }
-    var r = live ? (o.ar > 0 ? o.ar : NaN) : AMB.r, lv = LV || {}, bad = !!(lv.flt && lv.flt[3]), t = lv.amb;
+    var r = live ? (o.ar > 0 ? o.ar : NaN) : AMB.r, lv = LV || {}, bad = fltOn(lv, 3), t = lv.amb;
     $('#ambU').textContent = u.f ? '\u00b0F' : '\u00b0C';
     $('#ambTiles').innerHTML = [['Cluster reads', bad ? '<span class="bad">No signal</span>' : ok(t) ? tmp(t, u) : '\u2014'],
       ['Sensor', r > 0 ? fmtOhm(r) : bad ? '<span class="bad">Open or shorted</span>' : '\u2014']]
@@ -1161,7 +1280,7 @@ function DR(env) {
   var WIRE = [['Left turn', function (o) { return !!(o.lamp & 1); }], ['Right turn', function (o) { return !!(o.lamp & 2); }],
     ['Hazards', function (o) { return lo(o, 15); }], ['High beam', function (o) { return lo(o, 11); }], ['Lights on', function (o) { return lo(o, 8); }],
     ['Front fog', function (o) { return lo(o, 10); }], ['Rear fog', function (o) { return lo(o, 9); }], ['Rear defrost', function (o) { return lo(o, 3); }],
-    ['Brake warning', function (o) { return !!(o.lamp & 4); }], ['Check engine', function (o) { return !!(o.lamp & 128); }],
+    ['Brake warning', function (o) { return !!(o.lamp & 4); }], ['Check engine', function (o) { return o.celw != null ? !!o.celw : !!(o.lamp & 128); }],
     ['Oil 0.3 bar switch', function (o) { return (((o.in >> 1) & 1) ^ (val('inv03') === 1 ? 1 : 0)) === 0; }, 'Low pressure', 'OK'],
     ['Oil 1.8 bar switch', function (o) { return !!((o.in >> 2) & 1); }, 'Below 1.8 bar', 'Above 1.8 bar'],
     ['MFA mode button', function (o) { return lo(o, 5); }, 'Pressed', 'Released'], ['MFA memory button', function (o) { return lo(o, 6); }, 'Pressed', 'Released'],
@@ -1601,9 +1720,10 @@ function DR(env) {
     $('#bstCard').style.display = bstFw() ? '' : 'none';
     $('#wbCard').style.display = wbFw() ? '' : 'none';
     $('#ambCard').style.display = ambFw() ? '' : 'none';
+    $('#celCard').style.display = celFw() ? '' : 'none';
     try { $('#clkAuto').checked = store('dr_clock_auto') !== '0'; } catch (e) {}
     if (!PK) pkDraw();
-    bzRender(); fxRender(); flRender(); ecRender(); svRender(); bstRender(); wbRender(); ambRender();
+    bzRender(); fxRender(); flRender(); ecRender(); svRender(); bstRender(); wbRender(); ambRender(); celRender();
   }
   function themeIdx() {
     if (val('custom') === 1) return store('dr_theme') === TWO.name ? 'two' : store('dr_theme') === MINE && myStyle() ? 'mine' : 'own';
@@ -1755,7 +1875,7 @@ function DR(env) {
     var u = U(), key = JSON.stringify([st, u, ODO, val('redSeg')]); if (PVF[k] && PVF[k].key === key && PVF[k].svg === svg) return pvUpdate();
     var rows = styleTable(st), o = [], lb = lit(st.label, .8), i, n, x, y, m;
     o.push('<rect x="278" y="108" width="780" height="345" rx="18" fill="#0a0c0d"/><circle cx="303" cy="180" r="20" fill="none" stroke="#2a2e30" stroke-width="3"/>',
-      '<rect x="950" y="146" width="40" height="16" rx="4" fill="' + lit(st.logo) + '"/>');
+      '<rect class="plg" x="950" y="146" width="40" height="16" rx="4" fill="' + lit(st.logo) + '"/>');
     for (n = 0; n < 49; n++) { x = 324 + n * 513 / 49; var p = tly(x) - 4, q = tly(x + 7.75) - 4; o.push('<polygon class="pb" points="' + [x, p, x + 7.75, q, x + 7.75, q - 26, x, p - 26].map(r1).join(' ') + '"/>'); }
     for (y = '', x = 323; x <= 836; x += 6) y += (x > 323 ? 'L' : 'M') + x + ' ' + r1(tly(x) + 2);
     o.push('<path d="' + y + '" fill="none" stroke="' + lb + '" stroke-width="4"/>');
@@ -1783,7 +1903,7 @@ function DR(env) {
       '<rect x="974" y="410" width="14" height="20" rx="2" fill="' + lb + '"/><text class="prr" x="1000" y="414" font-size="30" font-style="italic" fill="#3a1210">R</text>');
     svg.innerHTML = o.join('');
     var g = function (c) { return svg.querySelectorAll('.' + c); };
-    PVF[k] = { key: key, svg: svg, st: st, b: g('pb'), c: g('pc'), l: g('pl'), m: g('pm'), mc: g('pmc'), md: g('pmd'), kc: g('pkc'), r: g('prr')[0], tz: tzOk(st.tz),
+    PVF[k] = { key: key, svg: svg, st: st, lg: g('plg')[0], b: g('pb'), c: g('pc'), l: g('pl'), m: g('pm'), mc: g('pmc'), md: g('pmd'), kc: g('pkc'), r: g('prr')[0], tz: tzOk(st.tz),
       dg: { s: g('ds'), o: g('do'), h: g('dh'), m: g('dm'), a: g('da'), f: g('df') }, dc: { s: st.speed, o: st.clock, h: st.clock, m: st.clock, a: st.mfa, f: st.fuel },
       lc: LX.map(function (z, n) { return rowAt(rows, 27 - n); }),
       tc: Array.apply(null, Array(49)).map(function (z, n) { return rowAt(rows, 28 + n); }), cc: Array.apply(null, Array(14)).map(function (z, n) { return rowAt(rows, 1 + n); }) };
@@ -1836,8 +1956,8 @@ function DR(env) {
     }); }
   }
   function lvSet(o) {
-    ['rpm', 'spd', 'cool', 'oil', 'amb', 'fuel', 'odo', 'lamp', 'mfa', 'clk', 'trip', 'blk', 'econ', 'bst', 'bon', 'wb', 'wbs', 'wbl', 'sg', 'flt'].forEach(function (k) { if (o[k] != null) LV[k] = o[k]; });
-    if (o.cool != null) LV.t = o.flt && o.flt[0] ? -999 : o.cool;
+    ['rpm', 'spd', 'cool', 'oil', 'amb', 'fuel', 'odo', 'lamp', 'mfa', 'clk', 'trip', 'blk', 'econ', 'bst', 'bon', 'wb', 'wbs', 'wbl', 'sg', 'flt', 'cel', 'celw'].forEach(function (k) { if (o[k] != null) LV[k] = o[k]; });
+    if (o.cool != null) LV.t = fltOn(o, 0) ? -999 : o.cool;
     if (!liveOn && o.rpm != null) LV.rd = LV.rpm;
     LV.has = true; lvDraw(); pvUpdate();
   }
@@ -1879,7 +1999,7 @@ function DR(env) {
       if (LV.odo != null) setD(f, 'o', r(Math.floor(LV.odo / 3600) % 1000000, 6));
       if (LV.fuel != null) {
         var fx = u.gal ? LV.fuel / 3.785 : LV.fuel, lowv = u.gal ? val('lowG') : val('lowL');
-        setD(f, 'f', LV.flt && LV.flt[2] ? '--' : r(Math.min(99, Math.floor(fx)), 2)); fl(f.r, lowv > 0 && fx < lowv ? '#ff2a1a' : '#3a1210');
+        setD(f, 'f', fltOn(LV, 2) ? '--' : r(Math.min(99, Math.floor(fx)), 2)); fl(f.r, lowv > 0 && fx < lowv ? '#ff2a1a' : '#3a1210');
       }
       var c = LV.clk != null ? LV.clk : CLK != null ? (CLK + Math.floor((Date.now() - CLKT) / 60000)) % 1440 : null;
       if (c != null) { var h = Math.floor(c / 60); if (val('clock12') === 1) h = h % 12 || 12; setD(f, 'h', r(h, 2)); setD(f, 'm', pad(c % 60)); }
@@ -1891,7 +2011,7 @@ function DR(env) {
       else if (t && pg === 2) { mv = mNum(Math.min(9999, (u.mpg ? (t[3] > 0 ? 235.215 / t[3] : 0) : t[3]) * 100)); dot = true; }
       else if (pg === 7) {
         var bl = val('bLetter') !== 0 ? 'b' : ' ';
-        if (ok(LV.bst)) { var bn = Math.min(9999, Math.round((u.mi ? LV.bst : LV.bst * PSI_BAR) * 100)); mv = bn < 1000 ? bl + ('00' + bn).slice(-3) : String(bn); dot = true; } else mv = bl + '---';
+        if (ok(LV.bst)) { var bn = Math.max(0, Math.min(9999, Math.round((u.mi ? LV.bst : LV.bst * PSI_BAR) * 100))); mv = bn < 1000 ? bl + ('00' + bn).slice(-3) : String(bn); dot = true; } else mv = bl + '---';
       }
       else if (pg === 8) {
         if (LV.wbs === 2 && ok(LV.wb)) { mv = u.mi ? mNum(Math.round(LV.wb * 100)) : 'L' + mNum(Math.round(LV.wb / 14.7 * 100)).slice(1); dot = true; } else mv = u.mi ? '----' : 'L---';
@@ -1904,6 +2024,8 @@ function DR(env) {
       for (k = 0; k < 6; k++) fl(f.m[k], lit(f.st.label, { 2: 0, 3: 1, 4: 2, 5: 3, 1: 4, 0: 5 }[pg] === k ? .8 : .3));
     }
     if (LV.lamp != null) for (k = 0; k < 12; k++) if (!(LB[k] & NRL)) fl(f.l[k], lit(f.lc[k], LV.lamp & LB[k] ? 1 : .3));
+    // The logo as a check engine light: dark, amber while it's on, following the ECU while it flashes
+    if (f.lg) fl(f.lg, val('logoCel') === 1 ? (LV.cel === 2 || (LV.cel === 3 && LV.celw) ? 'rgb(255,110,0)' : '#151718') : lit(f.st.logo));
   }
   function pvHold() { PV.ovT = Date.now() + 4000; clearTimeout(PV.ovTm); PV.ovTm = setTimeout(pvUpdate, 4050); }
   $('#pvR').addEventListener('input', function () { PV.rpm = +this.value; pvHold(); pvUpdate(); });
@@ -2144,7 +2266,7 @@ function DR(env) {
     fastDrop: function () { FLP = null; fastPendShow(); fastShow(); idbClear(); toast('Discarded'); },
     logGo: function () {
       if (LOG.on) return logStop();
-      LOG = { on: true, rows: [], t0: Date.now(), b: bstOn(), w: wbOn() }; $('#logB').textContent = 'Stop and save'; $('#logRes').textContent = 'Recording…'; poll();
+      LOG = { on: true, rows: [], t0: Date.now(), b: bstOn(), w: wbOn(), c: celFw() }; $('#logB').textContent = 'Stop and save'; $('#logRes').textContent = 'Recording…'; poll();
     },
     tripRf: function () { if (ST) stat().then(function (o) { ST = o; onStat(o); toast('Trip memories updated'); }); },
     beepTest: function (b) {
@@ -2182,6 +2304,16 @@ function DR(env) {
     pvSweep: pvSweep,
     bstReset: function () { bstCmd(0); },
     wbReset: function () { wbCmd(); },
+    celRef: function () { celFetch().then(function (ok) { toast(ok ? 'Log updated' : 'Couldn\u2019t reach the cluster', !ok); }); },
+    celClr: function () {
+      if (!confirm('Clear the check engine log on the cluster?')) return;
+      cmd('cel_clear 0', 1).then(function () { CEL.log = []; celLogDraw(); toast('Log cleared'); return celFetch(); }, function () { toast('Couldn\u2019t reach the cluster', true); });
+    },
+    celDlSet: function () {
+      var v = Math.round(+$('#celDl').value);
+      if (!(v >= 1 && v <= 30)) return toast('Enter 1 to 30 seconds', true);
+      setP('celDelay', v).then(function () { toast('Start delay ' + v + ' s. Tap Save to keep it.'); });
+    },
     wbLeanSet: function () {
       var mi = U().mi, a = parseFloat($('#wbLean').value), b = parseFloat($('#wbLeanB').value);
       var l100 = isNaN(a) ? val('wLean') : Math.round(mi ? a * 100 : a * 1470), b10 = isNaN(b) ? val('wLeanB') : Math.round(mi ? b * 10 : b * 10 / PSI_BAR);
@@ -2206,20 +2338,30 @@ function DR(env) {
       setP('bWarn', p10).then(function () { $('#bstWarn').value = ''; toast(p10 ? 'Warning above ' + fmtB(p10 / 10) + '. Tap Save.' : 'Overboost warning off. Tap Save.'); render(); });
     },
     bstCalSet: function () {
-      var lo = parseInt($('#bstLo').value, 10), hi = parseInt($('#bstHi').value, 10), fs = Math.round(parseFloat($('#bstFs').value) * 10);
-      if (!(lo >= 0 && hi <= 3300 && hi >= lo + 100)) return toast('mV at full scale must be at least 100 above mV at 0, and 3300 at most', true);
+      var vac = !!key('bPlo'), lo = parseInt($('#bstLo').value, 10), hi = parseInt($('#bstHi').value, 10), fs = Math.round(parseFloat($('#bstFs').value) * 10);
+      var plo = vac ? Math.round(parseFloat($('#bstPlo').value || '0') * 10) : 0;
+      if (!(lo >= 0 && hi <= 3300 && hi >= lo + 100)) return toast('mV at full scale must be at least 100 above mV at the low end, and 3300 at most', true);
       if (!(fs >= 10 && fs <= 1000)) return toast('Enter a full scale of 1\u2013100 psi', true);
-      setP('bLo', lo).then(function () { return setP('bHi', hi); }).then(function () { return setP('bFs', fs); })
-        .then(function () { ['#bstLo', '#bstHi', '#bstFs'].forEach(function (q) { delete $(q).dataset.ed; }); toast('Calibration set. Tap Save.'); render(); bstRender(); });
+      if (!(plo >= -150 && plo <= 0)) return toast('Enter a low end from \u221215 to 0 psi (0 for a gauge that starts at 0 psi)', true);
+      var p = setP('bLo', lo).then(function () { return setP('bHi', hi); }).then(function () { return setP('bFs', fs); });
+      if (vac) p = p.then(function () { return setP('bPlo', plo); });
+      p.then(function () { ['#bstLo', '#bstHi', '#bstFs', '#bstPlo'].forEach(function (q) { delete $(q).dataset.ed; }); toast('Calibration set. Tap Save.'); render(); bstRender(); });
     },
     bstZero: function () {
-      var m = ST && ST.bmv, lo = val('bLo'), hi = val('bHi');
-      if (!(m > 100 && m < 900)) return toast('The pin reads ' + ((m || 0) / 1000).toFixed(2) + ' V. Zero needs the gauge powered with the engine off (about 0.30 V).', true);
-      var dl = m - lo; if (hi + dl > 3300) return toast('That would put full scale above 3.3 V. Check the divider.', true);
-      setP('bLo', m).then(function () { return setP('bHi', hi + dl); }).then(function () {
-        ['#bstLo', '#bstHi'].forEach(function (q) { delete $(q).dataset.ed; });
-        $('#bstCalRes').textContent = 'Zeroed: 0 psi is now ' + m + ' mV and full scale ' + (hi + dl) + ' mV. Tap Save to keep it.'; toast('Zeroed. Tap Save.'); render(); bstRender();
-      });
+      // Moves both points so the reading now is 0 psi, keeping the span. With a low end of 0 (most gauges) 0 psi is the
+      // low end itself; for a vacuum gauge 0 psi sits part way up, by the low end's share of the range.
+      // Always from a fresh reading: the one on screen can be old if the readings had paused.
+      stat().then(function (o) { ST = o; onStat(o); zeroAt(o.bmv); }, function () { toast('Couldn\u2019t reach the cluster', true); });
+      function zeroAt(m) {
+        var lo = val('bLo'), hi = val('bHi'), plo = key('bPlo') ? val('bPlo') : 0, phi = val('bFs');
+        var nlo = Math.round(m + plo * (hi - lo) / (phi - plo)), dl = nlo - lo;
+        if (!(m > 100) || (!plo && !(m < 900))) return toast('The pin reads ' + ((m || 0) / 1000).toFixed(2) + ' V. Zero needs the gauge powered with the engine off' + (plo ? '.' : ' (about 0.30 V).'), true);
+        if (nlo < 0 || hi + dl > 3300) return toast('That would put the calibration outside 0\u20133.3 V. Check the divider and the low end.', true);
+        setP('bLo', nlo).then(function () { return setP('bHi', hi + dl); }).then(function () {
+          ['#bstLo', '#bstHi'].forEach(function (q) { delete $(q).dataset.ed; });
+          $('#bstCalRes').textContent = 'Zeroed: the reading now is 0 psi. The low end is ' + nlo + ' mV and full scale ' + (hi + dl) + ' mV. Tap Save to keep it.'; toast('Zeroed. Tap Save.'); render(); bstRender();
+        });
+      }
     },
     sbFrom: function () { SBD = false; SB = sbStart(); sbRender(); toast('Builder reset to what the cluster shows now'); },
     sbApply: function () { if (!okStyle(SB)) return toast('Pick a colour for every part', true); applyStyle(JSON.parse(JSON.stringify(SB)), MINE); },

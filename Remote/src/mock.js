@@ -49,7 +49,8 @@ function mockDevice(paramsJson) {
       mv = st.boostMv != null ? st.boostMv : Math.round(300 + psi / 15 * 2400 + (st.boostOff || 0)),
       lo = pv('Boost mV at 0 psi'), hi = pv('Boost mV at full scale'), fs = pv('Boost full scale psi x10') / 10, w = pv('Overboost psi x10');
     if (hi <= lo + 10 || mv + 60 < lo || mv > hi + 60) { st.bOv = false; return { bst: -999, bmv: mv, bon: 0 }; }
-    var p = Math.max(0, (mv - lo) * fs / (hi - lo)), p10 = Math.round(p * 10);
+    var plo = (pv('Boost psi at low end x10') || 0) / 10; // like the firmware: 0, or negative for a gauge that reads vacuum
+    var p = Math.max(plo, plo + (mv - lo) * (fs - plo) / (hi - lo)), p10 = Math.round(p * 10);
     if (p10 >= 10) { st.btf += dt; if (st.btf >= 1) { st.bt += Math.floor(st.btf); st.btf %= 1; } }
     if (p10 > st.bpk[0]) { st.bpk[0] = p10; st.bpk[1] = Math.round(rpm); }
     if (p10 > st.bpk[2]) { st.bpk[2] = p10; st.bpk[3] = Math.round(rpm); }
@@ -100,7 +101,12 @@ function mockDevice(paramsJson) {
     var a = st.afrSet != null ? st.afrSet : (psi != null && psi > 1 ? 11.8 : 14.7) + (Math.random() - 0.5) * 0.1;
     var mv = st.wbMv != null ? st.wbMv : Math.round(300 + (a - 8.5) / 9.5 * 2400);
     var lo = pv('Wideband mV at low end'), hi = pv('Wideband mV at high end'), alo = pv('Wideband AFR at low end x100') / 100, ahi = pv('Wideband AFR at high end x100') / 100;
-    if (mv + 60 < lo) { st.wbL = false; st.wbMs = 0; return { wb: -999, wbs: 1, wbmv: mv, wbl: 0 }; }
+    // Like the firmware: nothing is read without a tach signal (engine off); with the engine running, under the low end
+    // is warming up for the first minute, then no signal
+    if (rpm < 300) { st.wbLow = 0; st.wbL = false; st.wbMs = 0; return { wb: -999, wbs: 1, wbmv: mv, wbl: 0 }; }
+    var warm = st.wbWarmMs != null ? st.wbWarmMs : 60000;
+    if (mv + 60 < lo) { st.wbLow = Math.min(warm, (st.wbLow || 0) + dt); st.wbL = false; st.wbMs = 0; return { wb: -999, wbs: st.wbLow < warm ? 1 : 3, wbmv: mv, wbl: 0 }; }
+    st.wbLow = 0;
     if (mv > hi + 60) { st.wbL = false; st.wbMs = 0; return { wb: -999, wbs: 3, wbmv: mv, wbl: 0 }; }
     var afr = Math.max(alo, Math.min(ahi, alo + (mv - lo) * (ahi - alo) / (hi - lo))), a100 = Math.round(afr * 100);
     var lb = Math.max(10, pv('Lean warning above boost psi x10')), boosted = psi != null && psi * 10 >= lb, lim = pv('Lean warning AFR x100');
@@ -121,6 +127,52 @@ function mockDevice(paramsJson) {
     var x = r25 > 0 && b > 0 ? Math.log(ar / r25) / b + 1 / 298.15 : 0;
     return { amb: x > 0 ? Math.round((1 / x - 273.15) * 10) / 10 : -60, ar: ar };
   }
+  // Check engine light like cel.c: the ECU's wire read 32 times a second, judged once the engine has run for the start
+  // delay. st.mil is what the ECU does with the engine running: 'off' (default), 'on' or 'flash'; with the engine
+  // off it lights it to check the bulb (st.milKeyOff: it doesn't). The log is st.celLog, as /api/cel sends it.
+  var CS = { hist: [], t: 0, raw: false, rawSince: 0, wire: false, judged: false, run: 0, lastEdge: 0, edges: [], state: 0, wait: 0, fi: -1, fs: 0, rpm: 0, ctx: null };
+  st.celLog = []; st.celSteady = 1;
+  function milLit(t, rpm) { return rpm < 300 ? !st.milKeyOff : st.mil === 'on' || (st.mil === 'flash' && Math.floor(t / 500) % 2 === 0); }
+  function celAdd(s, fl) {
+    var n = new Date(), c = CS.ctx || {};
+    st.celLog.push([Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes(), n.getSeconds()) / 1000, Math.floor(st.mileage / 3600), s, fl,
+      Math.round(CS.rpm), Math.round((c.spd || 0) * 10), c.bst != null && c.bst > -900 ? Math.round(c.bst * 10) : -32768, c.wb != null && c.wb > 0 ? Math.round(c.wb * 10) : 0, 0]);
+    if (st.celLog.length > 16) st.celLog.shift();
+    return st.celLog[st.celLog.length - 1];
+  }
+  function celSteadyIs(s, fl) { if (s !== st.celSteady) { st.celSteady = s; celAdd(s, fl); } }
+  function celStep(t, rpm) {
+    var raw = milLit(t, rpm), edge = false;
+    if (raw !== CS.raw) { CS.raw = raw; CS.rawSince = t; }
+    if (raw !== CS.wire && t - CS.rawSince >= 90) { CS.wire = raw; edge = true; }
+    if (rpm < 300) { if (CS.state === 3 && CS.fi) CS.fi[8] = Math.max(1, Math.round((CS.lastEdge - CS.fs) / 1000)); CS.state = 0; CS.judged = false; CS.run = 0; CS.edges = []; CS.wait = 0; CS.fi = null; return; }
+    if (edge) CS.lastEdge = t;
+    var settled = t - CS.lastEdge, delay = (pv('Check engine start delay s') || 5) * 1000;
+    if (!CS.judged) {
+      if (CS.run < delay) CS.run += 31;
+      if (CS.run < delay) { var left = delay - CS.run; if (settled < 2500 && 2500 - settled > left) left = 2500 - settled; CS.state = 0; CS.wait = Math.ceil(left / 100); CS.edges = []; return; }
+    }
+    if (edge) { CS.edges.push(t); if (CS.edges.length > 3) CS.edges.shift(); }
+    var inW = CS.edges.filter(function (e) { return t - e <= 4000; });
+    if (CS.state !== 3 && inW.length >= 3) { CS.state = 3; CS.fs = inW[0]; CS.fi = celAdd(3, CS.judged ? 0 : 1); CS.judged = true; CS.wait = 0; return; }
+    if (settled >= 2500) {
+      var s = CS.wire ? 2 : 1;
+      if (CS.state === 3) { if (CS.fi) CS.fi[8] = Math.max(1, Math.round((CS.lastEdge - CS.fs) / 1000)); CS.fi = null; CS.edges = []; }
+      CS.state = s; celSteadyIs(s, CS.judged ? 0 : 1); CS.judged = true; CS.wait = 0;
+    } else if (!CS.judged) { CS.state = 0; CS.wait = Math.ceil((2500 - settled) / 100); }
+  }
+  function celSim(rpm, ctx) {
+    var now = Date.now();
+    if (rpm != null) CS.rpm = rpm; if (ctx) CS.ctx = ctx;
+    if (!CS.t || now - CS.t > 20000) CS.t = now - 31;
+    for (var t = CS.t + 31; t <= now; t += 31) {
+      var was = CS.state; celStep(t, CS.rpm); CS.t = t;
+      if (CS.state !== was) { CS.hist.push([t, CS.state]); if (CS.hist.length > 200) CS.hist.shift(); }
+    }
+  }
+  // For the fast log, which builds its readings later: the state at a past moment
+  function celAt(ms) { var s = CS.state; for (var i = CS.hist.length - 1; i >= 0; i--) { if (CS.hist[i][0] <= ms) return CS.hist[i][1]; s = i ? CS.hist[i - 1][1] : 0; } return s; }
+  function celJson() { celSim(); return { v: 1, state: CS.state, wire: CS.wire ? 1 : 0, wait: CS.wait, delay: pv('Check engine start delay s') || 5, log: st.celLog.map(function (e) { return e.slice(); }) }; }
   function handle(line) {
     st.log.push(line);
     var a = String(line).trim().split(/\s+/), n = parseInt(a[0], 10), v = parseInt(a[1], 10) || 0;
@@ -130,8 +182,9 @@ function mockDevice(paramsJson) {
     if (a[0] === 'remote_status') {
       if (st.noStatus) return '';
       var dv = st.drive ? driveNow() : { rpm: st.engineOff ? 0 : 820 + (Math.random() - 0.5) * 20, spd: 0 }, r1 = function (x) { return Math.round(x * 10) / 10; };
-      var sv = st.statusV || 7, am = ambNow(), bs = sv >= 4 ? boostSim(dv.rpm) : null, ws = sv >= 6 ? wbSim(dv.rpm, bs) : null;
+      var sv = st.statusV || 8, am = ambNow(), bs = sv >= 4 ? boostSim(dv.rpm) : null, ws = sv >= 6 ? wbSim(dv.rpm, bs) : null;
       if (st.spdSet != null) dv.spd = st.spdSet;
+      if (sv >= 8) celSim(dv.rpm, { spd: dv.spd, bst: bs && bs.bst, wb: ws && ws.wbs === 2 ? ws.wb : 0 });
       // Like the firmware: overboost shows the boost page, then goes back to the page you were on
       // Like the firmware: a warning shows its page (lean under boost ahead of overboost), then the MFA goes back
       var want = ws && ws.wbl ? 8 : bs && bs.bon ? 7 : null, cur = pv('MFA function state');
@@ -146,10 +199,12 @@ function mockDevice(paramsJson) {
         bst: bs ? bs.bst : undefined, bmv: bs ? bs.bmv : undefined, bpk: bs ? st.bpk : undefined, bov: bs ? st.bov : undefined, bt: bs ? st.bt : undefined, bon: bs ? bs.bon : undefined,
         wb: ws ? ws.wb : undefined, wbs: ws ? ws.wbs : undefined, wbmv: ws ? ws.wbmv : undefined, wbk: ws ? st.wbk : undefined, wbn: ws ? st.wbn : undefined, wbl: ws ? ws.wbl : undefined,
         ar: sv >= 7 ? (isFinite(am.ar) ? Math.round(am.ar) : -999) : undefined,
+        cel: sv >= 8 ? CS.state : undefined, celw: sv >= 8 ? (CS.wire ? 1 : 0) : undefined, celt: sv >= 8 ? CS.wait : undefined,
         sg: sv >= 5 ? segs(o, bs, ws) : undefined }) + '\n';
     }
     if (a[0] === 'ntc_r') { var nr = ambNow().ar; return 'NTC_RESISTANCES_OHM:\nAmbient:\n' + (isFinite(nr) ? f3(nr) : 'nan\n') + 'Oil:\n' + f3(1200) + 'Coolant:\n' + f3(180); }
     if (a[0] === 'about') return 'Digifiz Next (demo)\nFirmware v1.0.24-remote-1.4.0\n';
+    if (a[0] === 'cel_clear') { if ((st.statusV || 8) < 8) return ''; st.celLog = []; if (CS.state === 1 || CS.state === 2) st.celSteady = CS.state; CS.fi = null; return 'cel_clear ok\n'; }
     if (a[0] === 'wb_reset') { if ((st.statusV || 6) < 6) return ''; st.wbk = [0, 0, 0]; st.wbn = 0; return 'wb_reset ok\n'; }
     if (a[0] === 'boost_reset') { if ((st.statusV || 6) < 4) return ''; st.bpk[0] = st.bpk[1] = 0; st.bov = 0; st.bt = 0; st.btf = 0; if (v === 1) st.bpk[2] = st.bpk[3] = 0; return 'boost_reset ok\n'; }
     if (a[0] === 'beep_test') { if ((st.statusV || 2) < 2) return ''; st.beeps = (st.beeps || 0) + 1; return 'beep_test ok\n'; }
@@ -207,9 +262,10 @@ function mockDevice(paramsJson) {
     var bOn = pv('Boost input') > 0, wOn = pv('Wideband input') > 0;
     var bmv = bOn ? Math.round(300 + Math.max(0, psi) / 15 * 2400) : 0, wmv = wOn ? Math.round(300 + (afr - 8.5) / 9.5 * 2400) : 0;
     return { t: ms - FLm.t0 + 5000, rpm: Math.max(0, Math.round(rpm)), spd10: Math.round(spd * 10), bst: bOn ? Math.round(Math.max(0, psi) * 100) : -32768,
-      afr: wOn ? Math.round(afr * 100) : 0, bmv: bmv, wmv: (wmv & 4095) | ((wOn ? 2 : 0) << 12) };
+      afr: wOn ? Math.round(afr * 100) : 0, bmv: (bmv & 4095) | ((st.statusV || 8) >= 8 ? celAt(ms) << 12 : 0), wmv: (wmv & 4095) | ((wOn ? 2 : 0) << 12) };
   }
   function flog(from, max) {
+    if ((st.statusV || 8) >= 8) celSim();
     var on = pv('Fast log') === 1, now = Date.now(), cap = on ? (st.flCap != null ? st.flCap : 3000) : 0;
     if (on && cap && !FLm.last) { FLm.last = now; FLm.t0 = now; }
     if (on && cap) {
@@ -232,7 +288,7 @@ function mockDevice(paramsJson) {
     return ab;
   }
   return {
-    state: st, list: list, handle: handle, flog: flog,
+    state: st, list: list, handle: handle, flog: flog, cel: celJson,
     params: function () { return { params: JSON.parse(JSON.stringify(list)) }; },
     setParam: function (name, value) { var x = p(name); if (!x) return false; x.value = Number(value); st.log.push('set_param ' + name + '=' + value); return true; }
   };
@@ -244,6 +300,7 @@ function mockEnv(dev, onPortal) {
     send: function (c) { return later(function () { return dev.handle(c); }); },
     params: function () { return later(dev.params); },
     flog: function (from, max) { return later(function () { if (dev.state.noFlog) throw new Error('404'); return dev.flog(from, max); }); },
+    cel: function () { return later(function () { if (dev.state.noCel) throw new Error('404'); return dev.cel(); }); },
     setParam: function (n, v) { return later(function () { if (!dev.setParam(n, v)) throw new Error('404'); return 'ok'; }); },
     portal: function () { if (onPortal) onPortal(); },
     setColorScheme: function (row) { return later(function () { (dev.state.scheme = dev.state.scheme || [])[row.i] = row; dev.state.log.push('scheme ' + row.i + ' ' + row.end_segment); return 'ok'; }); },

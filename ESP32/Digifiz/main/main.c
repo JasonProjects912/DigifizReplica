@@ -54,6 +54,7 @@
 #include "ota_guard.h"
 #include "boost.h"
 #include "wideband.h"
+#include "cel.h"
 #include "fastlog.h"
 
 int i = 0;
@@ -257,7 +258,9 @@ void digifizLoop(void *pvParameters) {
         saveParametersCounter++;
         setBacklight(digifiz_parameters.backlight_on.value ? true : false);
 #ifdef DIGIFIZ_NEXT_DISPLAY
-        setLogoLight(digifiz_parameters.option_logo_light.value ? true : false);
+        if (!digifiz_parameters.option_logo_cel.value) // as a check engine light, the display loop sets it
+            setLogoLight(digifiz_parameters.option_logo_light.value ? true : false);
+        celSave(); // the check engine log, if it changed
 #endif
         if (saveParametersCounter==EEPROM_SAVE_INTERVAL)
         {
@@ -592,6 +595,10 @@ void displayUpdate(void *pvParameters) {
         }
 
         setRPMData(averageRPM);
+#ifdef DIGIFIZ_NEXT_DISPLAY
+        celUpdate(); // the engine's check engine light, from the inputs read last update
+        if (digifiz_parameters.option_logo_cel.value) setLogoLight(celLampLit());
+#endif
         applyCheckEngineAction();
         fireDigifiz();
         setMFAType(uptimeDisplayEnabled ? 6 : digifiz_parameters.mfaState.value);
@@ -718,6 +725,7 @@ void on_cpu_1(void *pvParameters)
     initADC();
     boostInit();
     wbInit();
+    celInit();
     initDisplay();
     initDigifiz();
     gpio_install_isr_service(0);

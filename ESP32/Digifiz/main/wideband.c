@@ -20,6 +20,8 @@ int getFuelPressRawADCVal(void);
 #define WB_LEAN_MS 500         // lean for this long under boost before the warning
 #define WB_HYST_AFR100 20      // the warning clears 0.20 AFR richer than the limit
 #define WB_BOOST_MIN10 10      // "under boost" is never less than 1.0 psi
+#define WB_WARMUP_MS 60000     // under the low end for longer than this = no signal (AEM: warm-up is usually within 30 s)
+#define WB_RUN_RPM 300         // the wideband is only read while the tach shows the engine running
 
 static wb_stats_t st;
 static float afr = 0.0f;
@@ -27,6 +29,7 @@ static uint16_t mv = 0;
 static uint8_t state = WB_OFF;
 static bool lean = false, dirty = false;
 static uint32_t last_ms = 0, last_save = 0, lean_ms = 0;
+static uint32_t low_ms = 0;   // how long the pin has been under the low end, with the engine running
 
 void wbInit(void)
 {
@@ -68,7 +71,7 @@ void wbProcess(void)
     last_ms = now;
     if (dt > 1000) dt = 0;
     uint8_t in = digifiz_parameters.wb_input.value;
-    if (!in) { notReading(WB_OFF); return; }
+    if (!in) { notReading(WB_OFF); low_ms = 0; return; }
 
     int raw = in == 1 ? getIntakePressRawADCVal() : getFuelPressRawADCVal();
     adc_cali_handle_t cal = in == 1 ? adc1_cali_chan5_handle : adc1_cali_chan6_handle;
@@ -79,8 +82,18 @@ void wbProcess(void)
     int lo = digifiz_parameters.wb_mv_low.value, hi = digifiz_parameters.wb_mv_high.value;
     float alo = digifiz_parameters.wb_afr_low.value / 100.0f, ahi = digifiz_parameters.wb_afr_high.value / 100.0f;
     if (hi <= lo + 10 || ahi <= alo) { notReading(WB_ERROR); return; }
-    // The AEM puts out under 0.5 V while its sensor warms up and over 4.5 V for a sensor error
-    if ((int)mv + WB_MARGIN_MV < lo) { notReading(WB_NOT_READY); return; }
+    // No tach signal: the engine isn't running, so don't read the wideband (with the key on and the engine off a hot
+    // sensor reads open air). The pin voltage is still kept for checking the wiring. Warm-up is counted from engine start.
+    if (averageRPM < WB_RUN_RPM) { notReading(WB_NOT_READY); low_ms = 0; return; }
+    // The AEM puts out under 0.5 V while it isn't ready (its sensor warming up) and over 4.5 V for a sensor error.
+    // Nothing connected, or a controller with no power, also reads under the low end, so after a minute of that with
+    // the engine running it's an error: no signal. The pin voltage tells the two errors apart.
+    if ((int)mv + WB_MARGIN_MV < lo) {
+        if (low_ms < WB_WARMUP_MS) low_ms += dt;
+        notReading(low_ms < WB_WARMUP_MS ? WB_NOT_READY : WB_ERROR);
+        return;
+    }
+    low_ms = 0;
     if ((int)mv > hi + WB_MARGIN_MV) { notReading(WB_ERROR); return; }
     float a = alo + (float)((int)mv - lo) * (ahi - alo) / (float)(hi - lo);
     if (a < alo) a = alo;

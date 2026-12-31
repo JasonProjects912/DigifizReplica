@@ -127,8 +127,12 @@ Remote is one long page. Scroll down to find each card by its name. Anything you
 - **Odometer:** **Reset trip** zeroes the trip counter.
 - **Live readings:** turn the switch on to see rpm, speed, coolant, oil, fuel and outside temperature on your phone, plus a drawing of your cluster that shows what it shows right now, down to the digits it’s lighting with the Remote firmware. Lamps drawn as outlines (battery, high beam, headlights) are ones the cluster can’t report. Pick 2, 5 or 10 updates per second; faster is smoother but uses a little more battery. Passengers only: don’t watch it while driving. **No signal** means that sender is unplugged or its wire is broken.
 - **Trip computer** (*Remote firmware*): distance, average speed, time and economy for both MFA memories.
-- **Boost** (*Remote firmware*, optional): if you’ve wired a boost gauge’s output to the cluster, turn on **Boost input** on the Boost card. It shows boost now, the peak with the rpm it happened at, an all-time peak, overboost count and time in boost. The MFA gets a boost page after outside temperature (b7.45; the b can be turned off on the Boost card). Above your overboost warning the MFA switches to boost and flashes. Tap **Zero** once with the engine off. Leave it off if you don’t have the wiring: nothing changes.
-- **Wideband** (*Remote firmware*, optional): if you’ve wired a gaugeless wideband controller’s output to the cluster, turn on **Wideband input** on the Wideband card. It shows the mixture as AFR with Miles on, or lambda with Miles off, on its own MFA page (14.70 or L1.00). With boost on too, set a lean warning: if the mixture stays leaner than your limit under boost, the MFA switches to the wideband page and flashes, and the card keeps the leanest reading. Leave it off if you don’t have the wiring: nothing changes.
+- **Boost** (*Remote firmware*, optional): if you’ve wired a boost gauge’s output to the cluster, turn on **Boost input** on the Boost card. It shows boost now, the peak with the rpm it happened at, an all-time peak, overboost count and time in boost. The MFA gets a boost page after outside temperature (b7.45; the b can be turned off on the Boost card). Above your overboost warning the MFA switches to boost and flashes. Tap **Zero** once with the engine off. A gauge that also reads vacuum works too: enter its low-end pressure as a negative number on the Boost card (see the wiring guide). Leave it off if you don’t have the wiring: nothing changes.
+- **Wideband** (*Remote firmware*, optional): if you’ve wired a gaugeless wideband controller’s output to the cluster, turn on **Wideband input** on the Wideband card. It shows the mixture as AFR with Miles on, or lambda with Miles off, on its own MFA page (14.70 or L1.00). With boost on too, set a lean warning: if the mixture stays leaner than your limit under boost, the MFA switches to the wideband page and flashes, and the card keeps the leanest reading. It’s only read with the engine running: the card shows **Engine off** until then, **Warming up** for up to a minute after the start, and **No signal** if the controller’s output still isn’t there after that. Leave it off if you don’t have the wiring: nothing changes.
+- **Check engine light** (*Remote firmware 1.5.0*): the cluster has no check engine light of its own, but it reads the ECU’s check engine wire (pin 20 of the Mk3 cluster plug; the check-engine input on the service connector of Mk1/Mk2 boards). The **Check engine light** card shows **Off**, **On** or **Flashing**. It’s only read once the engine has run for the **start delay** (5 seconds to start with), because with the key on and the engine off the ECU lights it to check the bulb. Until then the card says **Engine off** or **Starting**. **Flashing** means a misfire bad enough to damage a catalyst: back off. With the engine off, **ECU wire** shows **Lit** if the cluster can see the wire.
+  - **Log:** the card lists the last 16 changes with the time, odometer, rpm, speed, boost and AFR at that moment, kept with the key off too. A light that’s on at every start, from a code you already know about, is logged once, not every start. **Clear log** empties it.
+  - **Show it on the logo:** turn this on (on the Check engine card, or under **Logo light** on the Colour theme card) and the PHL logo becomes a check engine light: dark until the light is on with the engine running, then amber, flashing when the ECU flashes it.
+  - The light only says the ECU has a code, not which one, and while one code keeps it on, a second one can’t change it. VCDS reads the codes.
 - **Outside temperature reads far too cold?** The firmware starts out set for the MK1/MK2 sensor. On the **Outside temperature** card, pick the sensor your car has (MK1/MK2, MK3, or MK4 and later); the card shows what each choice would read. For an exact reading, open **Calibrate to a thermometer**, enter what a thermometer next to the sensor reads, and tap **Save to cluster**. A second calibration on a day at least 18 °F (10 °C) warmer or colder also sets the sensor’s curve.
 
 ### Fast log for tuning (*Remote firmware 1.5.0*, optional)
@@ -149,7 +153,7 @@ For tuning, with the boost and wideband inputs wired. Turn on **Fast log** on it
 - **AFR delay for the map:** the wideband sees exhaust a moment after it leaves the engine, so its reading is a little late. This moves each AFR reading back to the rpm and boost it came from, on the map only. To find it, look in a log for a sharp rise in boost and see how much later the AFR moves. 0 leaves the map as read.
 - **Write to a file as it records:** on a computer in Chrome or Edge. You pick the file when you tap Start, and it’s written as you drive.
 
-**On a laptop:** open 192.168.4.1 in the laptop’s browser, the same as on a phone. On a wide window Remote shows two or three columns with the fast log on top, and a live chart of rpm, boost and AFR while recording. Keep the lid open and the laptop plugged in. The chart is for a passenger or for after a pull, not for the driver.
+**On a laptop:** open 192.168.4.1 in the laptop’s browser, the same as on a phone. On a wide window Remote groups the cards by what they’re for: Tuning, Driving, Warnings, Calibration and sensors, Look and lights, Fuel and service, and Setup, two or three columns wide, with a link to each group at the top. The fast log sits on top of Tuning, with a live chart of rpm, boost and AFR while recording, shaded red while the check engine light flashes. Keep the lid open and the laptop plugged in. The chart is for a passenger or for after a pull, not for the driver.
 
 **What’s in the file:** lines starting with # describe the recording: your calibration, chip or tune, notes and options. Then there’s one row per reading:
 
@@ -159,10 +163,11 @@ For tuning, with the boost and wideband inputs wired. Turn on **Fast log** on it
 - boost and AFR (also as lambda)
 - the raw input millivolts and the wideband’s state
 - warnings
+- the check engine light: 0 engine not running yet, 1 off, 2 on, 3 flashing
 - coolant, oil and outside temperature
 - pull and mark numbers
 
-A summary of the pulls and marks is at the end. The cluster works out rpm and speed about 32 times a second, so each of those values repeats for about 3 rows. Boost and AFR are new at every reading.
+A summary of the pulls, marks and any check engine flashing is at the end. The drive log on the Peaks & drive log card has a check engine column too. The cluster works out rpm and speed about 32 times a second, so each of those values repeats for about 3 rows. Boost and AFR are new at every reading.
 
 ### Keep track
 
@@ -172,7 +177,7 @@ A summary of the pulls and marks is at the end. The cluster works out rpm and sp
 
 ### Check and fix
 
-- **Wiring check** (*Remote firmware*): turn it on, then work each switch: lights, indicators, high beam, brake pedal and so on. Each one lights up on your phone when the cluster sees it. If one doesn’t light, check that wire.
+- **Wiring check** (*Remote firmware*): turn it on, then work each switch: lights, indicators, high beam, brake pedal and so on. Each one lights up on your phone when the cluster sees it. If one doesn’t light, check that wire. **Check engine** should show **On** with the key on and the engine off (the ECU’s bulb check).
 - **Display test** (*Remote firmware*): runs the speedometer, tach, coolant bar and fuel number through their whole range in 10 seconds, so you can spot a dead segment.
 - **Warnings:** the coolant, oil temp and low fuel cards each have a test button that shows the warning for a few seconds.
 - **Beeper:** turns the warning beep on or off, with a **Test beeper** button. Not every cluster has a beeper fitted, so a silent test can be normal.
@@ -186,6 +191,7 @@ A summary of the pulls and marks is at the end. The cluster works out rpm and sp
 ### Everything else
 
 - **More › All settings** lists every setting the cluster has, with a search box.
+- **More › What’s new** lists what changed in this version, with a link to the full change log.
 - **Open the original page**, at the very bottom, takes you back to the cluster’s standard page.
 
 ## Step 5: Install the Remote firmware (optional)

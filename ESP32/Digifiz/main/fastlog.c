@@ -11,6 +11,7 @@
 #include "params.h"
 #include "boost.h"
 #include "wideband.h"
+#include "cel.h"
 #include "fastlog.h"
 
 static const char *TAG = "fastlog";
@@ -81,7 +82,8 @@ void fastlogSample(void)
         s.bst100 = FASTLOG_NO_BOOST;
     }
     s.afr100 = wbValid() ? (uint16_t)(wbAfr() * 100.0f + 0.5f) : 0;
-    s.bmv = boostMv();
+    uint16_t m = boostMv();
+    s.bmv = (m > 4095 ? 4095 : m) | ((uint16_t)(celState() & 3) << 12);
     uint16_t w = wbMv();
     s.wmv = (w > 4095 ? 4095 : w) | ((uint16_t)(wbState() & 3) << 12) |
             (boostOver() ? 1u << 14 : 0) | (wbLean() ? 1u << 15 : 0);

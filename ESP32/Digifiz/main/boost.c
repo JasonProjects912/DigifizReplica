@@ -5,6 +5,7 @@
 #include "nvs.h"
 #include "esp_adc/adc_cali.h"
 #include <string.h>
+#include <math.h>
 
 extern adc_cali_handle_t adc1_cali_chan5_handle; // aux pin 2 (OUT+)
 extern adc_cali_handle_t adc1_cali_chan6_handle; // aux pin 4 (OUT-)
@@ -81,23 +82,26 @@ void boostProcess(void)
         // Unplugged, shorted, or the gauge reports a sensor error: no reading, no stats, no warning
         valid = false; over = false; return;
     }
-    float p = (float)((int)mv - lo) * (digifiz_parameters.boost_psi_high.value / 10.0f) / (float)(hi - lo);
-    if (p < 0.0f) p = 0.0f;
+    // Two calibration points: Boost mV at 0 psi is the low end, at Boost psi at low end (0, or negative for a gauge
+    // that reads vacuum), and Boost mV at full scale is at Boost full scale psi.
+    float plo = digifiz_parameters.boost_psi_low.value / 10.0f, phi = digifiz_parameters.boost_psi_high.value / 10.0f;
+    float p = plo + (float)((int)mv - lo) * (phi - plo) / (float)(hi - lo);
+    if (p < plo) p = plo;
     psi = valid ? psi + 0.3f * (p - psi) : p;
     valid = true;
 
-    uint16_t p10 = (uint16_t)(psi * 10.0f + 0.5f);
+    int p10 = (int)lroundf(psi * 10.0f); // negative under vacuum
     if (p10 >= BOOST_ON_PSI10) {
         boost_ms += dt;
         if (boost_ms >= 1000) { st.secs += boost_ms / 1000; boost_ms %= 1000; dirty = true; }
     }
-    if (p10 > st.peak10) { st.peak10 = p10; st.peak_rpm = (uint16_t)averageRPM; dirty = true; }
-    if (p10 > st.all10) { st.all10 = p10; st.all_rpm = (uint16_t)averageRPM; dirty = true; }
+    if (p10 > (int)st.peak10) { st.peak10 = p10; st.peak_rpm = (uint16_t)averageRPM; dirty = true; }
+    if (p10 > (int)st.all10) { st.all10 = p10; st.all_rpm = (uint16_t)averageRPM; dirty = true; }
 
     uint16_t warn = digifiz_parameters.boost_warn.value;
     if (!warn) over = false;
-    else if (!over && p10 > warn) { over = true; st.over_count++; dirty = true; }
-    else if (over && p10 + BOOST_HYST_PSI10 < warn) over = false;
+    else if (!over && p10 > (int)warn) { over = true; st.over_count++; dirty = true; }
+    else if (over && p10 + BOOST_HYST_PSI10 < (int)warn) over = false;
 
     if (dirty && now - last_save > BOOST_SAVE_MS) boostSave();
 }

@@ -58,6 +58,17 @@ float widebandLambdaAFR = 0.0f;
 
 static DeviceSensorsFaulty faulty_status = {.fault_status = 0};
 
+// A temperature outside these limits is a sensor fault, not a reading: a sender shorted to ground through corrosion
+// reads impossibly hot, a plug that's nearly open impossibly cold. It's counted like an open or shorted pin, and the
+// value isn't updated (see SENSOR_FAULTY_STEADY in adc.h for when it shows as a fault).
+#define COOLANT_T_MIN (-40.0f)
+#define COOLANT_T_MAX 150.0f
+#define OIL_T_MIN (-40.0f)
+#define OIL_T_MAX 170.0f
+#define AIR_T_MIN (-45.0f)
+#define AIR_T_MAX 75.0f
+static inline int tempPlausible(float t, float lo, float hi) { return t >= lo && t <= hi; } // 0 for NaN too
+
 uint8_t tankCapacity = 55;
 float lightLevel = 0;
 float manualKl58bLevel = 0;
@@ -689,12 +700,17 @@ void processCoolantTemperature() {
     if (V0<ADC_NTC_INCORRECT_UPPER_BOUND)
     {
         R2 = R2_Coolant * V0 / (ADC_UPPER_BOUND - V0); //
+        float t = NAN;
         if (R2>0)
         {
-            faulty_status.coolant_faulty = 0;
             float temp1 = (log(R2/R1_Coolant)/coolantB);
             temp1 += 1/(BASE_TEMPERATURE+KELVIN_TO_CELSIUM);
-            coolantT += tauCoolant*(1.0f/temp1 - KELVIN_TO_CELSIUM - coolantT);
+            t = 1.0f/temp1 - KELVIN_TO_CELSIUM;
+        }
+        if (tempPlausible(t, COOLANT_T_MIN, COOLANT_T_MAX))
+        {
+            faulty_status.coolant_faulty = 0;
+            coolantT += tauCoolant*(t - coolantT);
         }
         else
         {
@@ -716,11 +732,16 @@ void processOilTemperature() {
     {
         float R_total = R2_Oil * V0 / (ADC_UPPER_BOUND - V0); //
         R2 = R_total - Rseries_Oil;
+        float t = NAN;
         if (R2>0)
         {
             float temp1 = (log(R2/R1_Oil)/oilB);
             temp1 += 1/(BASE_TEMPERATURE+KELVIN_TO_CELSIUM);
-            oilT += tauOil*(1.0f/temp1 - KELVIN_TO_CELSIUM - oilT);
+            t = 1.0f/temp1 - KELVIN_TO_CELSIUM;
+        }
+        if (tempPlausible(t, OIL_T_MIN, OIL_T_MAX))
+        {
+            oilT += tauOil*(t - oilT);
             faulty_status.oil_faulty = 0;
         }
         else
@@ -757,7 +778,7 @@ void processGasLevel() {
     float lowerFaultBound = tankMin - faultSpacing;
     float upperFaultBound = tankMax + faultSpacing;
 
-    //TODO do not set faulty immediately
+    // The count goes up at once; the display waits for SENSOR_FAULTY_STEADY bad readings in a row (adc.h)
     if (R2 > upperFaultBound)
     {
         if (faulty_status.fuel_faulty < 255)
@@ -803,14 +824,17 @@ void processAmbientTemperature() {
     if (V0<ADC_NTC_INCORRECT_UPPER_BOUND)
     {
         R2 = R2_Ambient * V0 / (ADC_UPPER_BOUND - V0); 
+        float t = NAN;
         if (R2>0)
         {
             float temp1 = (log(R2/R1_Ambient)/airB);
             temp1 += 1/(BASE_TEMPERATURE+KELVIN_TO_CELSIUM);
             if (temp1>0)
-            {
-                airT += tauAir*(1.0f/temp1 - KELVIN_TO_CELSIUM - airT);
-            }
+                t = 1.0f/temp1 - KELVIN_TO_CELSIUM;
+        }
+        if (tempPlausible(t, AIR_T_MIN, AIR_T_MAX))
+        {
+            airT += tauAir*(t - airT);
             faulty_status.air_faulty = 0;
         }
         else
@@ -917,11 +941,16 @@ void processFirstCoolantTemperature() {
     if (V0<ADC_NTC_INCORRECT_UPPER_BOUND)
     {
         R2 = 220.0f * V0 / (ADC_UPPER_BOUND - V0); //
+        float t = NAN;
         if (R2>0)
         {
             float temp1 = (log(R2/R1_Coolant)/coolantB);
             temp1 += 1/(BASE_TEMPERATURE+KELVIN_TO_CELSIUM);
-            coolantT = (1.0f/temp1 - KELVIN_TO_CELSIUM);
+            t = 1.0f/temp1 - KELVIN_TO_CELSIUM;
+        }
+        if (tempPlausible(t, COOLANT_T_MIN, COOLANT_T_MAX))
+        {
+            coolantT = t;
             faulty_status.coolant_faulty = 0;
         }
         else
@@ -944,11 +973,16 @@ void processFirstOilTemperature() {
     {
         float R_total = R2_Oil * V0 / (ADC_UPPER_BOUND - V0); //
         R2 = R_total - Rseries_Oil;
+        float t = NAN;
         if (R2>0)
         {
             float temp1 = (log(R2/R1_Oil)/oilB);
             temp1 += 1/(BASE_TEMPERATURE+KELVIN_TO_CELSIUM);
-            oilT = (1.0f/temp1 - KELVIN_TO_CELSIUM );
+            t = 1.0f/temp1 - KELVIN_TO_CELSIUM;
+        }
+        if (tempPlausible(t, OIL_T_MIN, OIL_T_MAX))
+        {
+            oilT = t;
             faulty_status.oil_faulty = 0;
         }
         else
@@ -993,12 +1027,17 @@ void processFirstAmbientTemperature() {
     if (V0<ADC_NTC_INCORRECT_UPPER_BOUND)
     {
         R2 = R2_Ambient * V0 / (ADC_UPPER_BOUND - V0); 
+        float t = NAN;
         if (R2>0)
         {
             float temp1 = (log(R2/R1_Ambient)/airB);
             temp1 += 1/(BASE_TEMPERATURE+KELVIN_TO_CELSIUM);
             if (temp1>0)
-                airT = 1.0f/temp1 - KELVIN_TO_CELSIUM; // temp1 is 1/T in kelvin
+                t = 1.0f/temp1 - KELVIN_TO_CELSIUM; // temp1 is 1/T in kelvin
+        }
+        if (tempPlausible(t, AIR_T_MIN, AIR_T_MAX))
+        {
+            airT = t;
             printf("First after AMBT:%f", airT);
             faulty_status.air_faulty = 0;
         }

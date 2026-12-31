@@ -1,6 +1,7 @@
 #include "display_next.h"
 #include "boost.h"
 #include "wideband.h"
+#include "cel.h"
 #include "mfa.h"
 #ifdef DIGIFIZ_NEXT_DISPLAY
 #include "reg_inout.h"
@@ -1093,7 +1094,7 @@ void displayMFAType(uint8_t mfaType) {
             break;
         case MFA_STATE_OIL_TEMP:
             display.mfa_dots&=0b00;
-            if (getFaultyMask().oil_faulty)
+            if (getFaultyMask().oil_faulty >= SENSOR_FAULTY_STEADY)
             {
                 setFloatDot(false);
                 display.mfa_digit_1 = DIGIT_NUMBER_MINUS;
@@ -1120,7 +1121,7 @@ void displayMFAType(uint8_t mfaType) {
             break;
         case MFA_STATE_AIR_TEMP:
             display.mfa_dots&=0b00;
-            if (getFaultyMask().air_faulty)
+            if (getFaultyMask().air_faulty >= SENSOR_FAULTY_STEADY)
             {
                 setFloatDot(false);
                 display.mfa_digit_1 = DIGIT_NUMBER_MINUS;
@@ -1160,6 +1161,7 @@ void displayMFAType(uint8_t mfaType) {
             else
             {
                 float b = digifiz_parameters.option_miles.value ? boostPsi() : boostPsi() * 0.0689476f;
+                if (b < 0.0f) b = 0.0f; // vacuum shows as 0; the Remote and the fast log have the vacuum reading
                 int16_t n = (int16_t)(b * 100.0f + 0.5f);
                 if (n > 9999) n = 9999;
                 setMFADisplayedNumber(n);
@@ -1473,9 +1475,9 @@ static void update_block_color_alerts(uint32_t now)
                                  getCoolantTemperature(), getOilTemperature() };
     DeviceSensorsFaulty faults = getFaultyMask();
     bool valid[BLOCK_COUNT] = {
-        true, !speed_shows_gear, !faults.fuel_faulty,
-        !faults.coolant_faulty && values[BLOCK_COOLANT] >= -50 && values[BLOCK_COOLANT] <= 200,
-        !faults.oil_faulty && values[BLOCK_OIL] >= -50 && values[BLOCK_OIL] <= 200 &&
+        true, !speed_shows_gear, faults.fuel_faulty < SENSOR_FAULTY_STEADY,
+        faults.coolant_faulty < SENSOR_FAULTY_STEADY && values[BLOCK_COOLANT] >= -50 && values[BLOCK_COOLANT] <= 200,
+        faults.oil_faulty < SENSOR_FAULTY_STEADY && values[BLOCK_OIL] >= -50 && values[BLOCK_OIL] <= 200 &&
             shown_mfa_type == MFA_STATE_OIL_TEMP &&
             digifiz_parameters.mfaState.value == MFA_STATE_OIL_TEMP && !uptimeDisplayEnabled
     };
@@ -1489,6 +1491,8 @@ static void update_block_color_alerts(uint32_t now)
 
 static led_rgb_t render_block_color(uint16_t led, led_rgb_t base)
 {
+    // The logo as a check engine light: amber, whatever the theme or light effect
+    if (led == 15 && digifiz_parameters.option_logo_cel.value) return (led_rgb_t){255, 110, 0};
     if (digifiz_parameters.additionalSignals.value == 1)
         base = additional_signal_color(led, base);
     int block = block_color_section(led);
