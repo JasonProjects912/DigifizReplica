@@ -1,0 +1,6 @@
+7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f  blank-otadata.bin
+6472ade4b9aef6457606ca79c51f6895c8dc39e1a60f78598183fc8745363ec2  digifiz-next-original-254e421-8mb.bin
+2f8c5bb03edd58d473345eb73baeccfa890e4db73c29b69f1d9b826b0eb2559c  digifiz-next-remote-1.5.0-4mb.bin
+2c09e502c2edff7b37e8c2d8be4b5768283f44f1ab0fe13eb6931160defcff3b  digifiz-next-remote-1.5.0-8mb.bin
+6e17d3da581a8e3609f1eada1448da78ac5602ec01f896de686d66ed532cdd69  digifiz-next-v1.0.24-4mb.bin
+08e3bcaab82e9b2fa86a6a774245b62abf156ee67bf830c884636b3de6f7e99d  digifiz-remote-1.5.0-254e421.patch
