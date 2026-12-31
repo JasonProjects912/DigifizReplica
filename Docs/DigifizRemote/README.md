@@ -109,7 +109,7 @@ The new settings are added to `params_list_refiz.h` (which the NCA also uses) th
 | Commit 7, real cluster | The same firmware as this branch with commit 7, installed over Wi-Fi on the Digifiz Next MK3 (4 MB layout) on December 29, 2026, with every 1.4.0 setting kept. The Remote was opened in Chrome on a laptop. Not driven yet, and boost and wideband are off on that cluster for now |
 | Commit 7 builds (ESP-IDF v5.2.1) | Next 4 MB (907,024 bytes, 138 KB free) and 8 MB, and ReFIZ, all pass the image checks |
 | Commits 8 and 9 builds (ESP-IDF v5.2.1) | Next 4 MB (914,688 bytes, 131 KB free) and 8 MB (916,720), and ReFIZ (840,544), all pass the image checks. Commit 8's files also compile on their own for the Next and the ReFIZ. A host test of `cel.c` covers the bulb check, cranking, the start delay, a light on at every start, flashing during and after the delay, clearing, and reading the log back from NVS |
-| Commits 8 and 9, real cluster | Published as Digifiz Remote 1.5.0 on December 30, 2026; the owner is testing it on the Digifiz Next MK3 (4 MB layout). Not driven yet |
+| Commits 8 and 9, real cluster | Published as Digifiz Remote 1.5.0 and installed over Wi-Fi from the Remote on the Digifiz Next MK3 (4 MB layout) on December 30, 2026, with every setting kept. It starts and runs, and the Remote works. The check engine light hasn't been checked with the engine running yet, and boost and the wideband aren't wired yet |
 | Remote | 30 browser tests against a simulated cluster (`Remote/test`), on the same Remote source. They include `run30` and `run32` for the fast log and the laptop layout. Layout checks (`test/mobile_geom.py`) compare the phone view card by card between builds |
 
 ## Building
