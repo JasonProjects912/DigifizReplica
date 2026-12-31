@@ -1,6 +1,6 @@
 # Digifiz Remote change log
 
-Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. Three versions are published: 1.0, 1.2.9 and 1.4.0. 1.5.0 is committed on `main`; its release files follow once it has been tested in a car. All were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
+Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. Four versions are published: 1.0, 1.2.9, 1.4.0 and 1.5.0, the latest. All were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
 
 Settings and the odometer carry over from stock firmware. Every new input, warning and display option is off until you turn it on.
 
@@ -8,21 +8,33 @@ Settings and the odometer carry over from stock firmware. Every new input, warni
 
 | Version | Layout | Git tag | Branch | Built on | Release files |
 | --- | --- | --- | --- | --- | --- |
-| 1.5.0 | 4 MB | not yet | `main` | DigifizReplica 254e421 | Not yet |
-| 1.5.0 | 8 MB | not yet | `main` | DigifizReplica 254e421 | Not yet |
+| 1.5.0 | 4 MB and 8 MB | `remote-v1.5.0` | `main` | DigifizReplica 254e421 | Yes |
 | 1.4.0 | 4 MB | `remote-v1.4.0` | `remote-v1.0.24` | DigifizReplica v1.0.24 | Yes |
 | 1.4.0 | 8 MB | `remote-v1.4.0-8mb` | `main` | DigifizReplica 254e421 | Yes |
 | 1.2.9 | 4 MB | `remote-v1.2.9` | `remote-v1.0.24` | DigifizReplica v1.0.24 | Yes |
 | 1.2.9 | 8 MB | `remote-v1.2.9-8mb` | `main` | DigifizReplica 254e421 | Yes |
 | 1.0 | 4 MB | `remote-v1.0` | `main` | DigifizReplica 254e421 | Yes |
 
-Each release has the OTA file (`digifiz-next-remote-<version>-<layout>.bin`), the patch against the upstream base, and `SHA256SUMS.txt`. The 1.4.0 release also has the stock images to go back to and `blank-otadata.bin` for a wired recovery. The 1.4.0 files were built on December 24, 2026; the 1.0 and 1.2.9 files were rebuilt from their tagged source on December 26, 2026. All use ESP-IDF v5.2.1.
+Each release has the OTA file (`digifiz-next-remote-<version>-<layout>.bin`), the patch against the upstream base, and `SHA256SUMS.txt`. The 1.4.0 and 1.5.0 releases also have the stock images to go back to and `blank-otadata.bin` for a wired recovery. Both 1.5.0 files come from the same commit; the 1.5.0 files were built on December 30, 2026, the 1.4.0 files on December 24, and the 1.0 and 1.2.9 files were rebuilt from their tagged source on December 26. All use ESP-IDF v5.2.1.
 
 Each entry lists everything added since the published version before it. Development builds in between weren't kept, so their changes are listed under the version that first published them.
 
 ## 1.5.0
 
-Adds, since 1.4.0. Committed December 29, 2026. The firmware on `main` is the build installed that day on a Digifiz Next MK3 (4 MB layout); it hasn't been driven yet.
+Adds, since 1.4.0. Released December 30, 2026, for every Digifiz Next (Mk1, Mk2 and Mk3 boards, 4 MB and 8 MB layouts). The fast log was tested on a Digifiz Next MK3 (4 MB layout) on December 29; the rest was tested on the simulated cluster and is being tested in a car.
+
+**Check engine light (new)**
+
+The Digifiz has no check engine light of its own. The cluster has always had a check-engine input, though: pin 20 of the Mk3 cluster plug (the ECU's malfunction indicator lamp wire, which the ECU grounds to light it), and pin 13 of the service connector on Mk1 and Mk2 boards. 1.5.0 puts it to use.
+
+- The cluster reads the wire 32 times a second (the upstream code read it once a second, too slowly to see it flash).
+- It's judged only once the engine has run (tach at 300 rpm or more) for the **start delay**, a new setting, 5 seconds to start with (1 to 30). With the key on and the engine off the ECU lights it to check the bulb, and cranking can flicker it, so neither counts. Until then it's reported as engine off or starting.
+- **Off, On or Flashing.** Three changes within 4 seconds is flashing: the ECU flashes it for a misfire bad enough to damage a catalyst. A steady change counts once the wire has held it for 2.5 seconds, so the start of a flash isn't logged as off and on.
+- **Log** of the last 16 changes, kept in flash with the key off: came on, went off, or flashed (with how long), with the cluster's clock, odometer, rpm, speed, boost and AFR at that moment. A light that's on at every start, from a code you already know about, is logged once, not at every start. `GET /api/cel` serves it, and `cel_clear` clears it.
+- **Logo light shows check engine**, a new setting, off by default: the PHL logo stays dark, lights amber while the check engine light is on with the engine running, and flashes with the ECU. The amber overrides the theme and light effects.
+- The upstream **Check engine action** setting (blink the coolant indicator or the speed digits) is unchanged.
+- Remote: **Check engine light** card in Warnings, with the state now, the ECU wire (lit or not, which also proves the wiring with the key on), the start delay, the log, Refresh and Clear log, and the logo switch. A **Check engine** tile in Live readings. The wiring check reads the 32-a-second wire. A `check_engine` column in the drive log and in the fast log, a summary of any flashing at the end of a fast log, and a red band on the laptop's live chart while it flashes.
+- `remote_status` v8 adds `cel` (0 engine off or starting, 1 off, 2 on, 3 flashing), `celw` (the wire) and `celt` (time left before it's judged). The fast log keeps the state in bits 12-13 of the boost millivolts; each reading is still 16 bytes.
 
 **Fast log for tuning (optional)**
 
@@ -36,18 +48,39 @@ Adds, since 1.4.0. Committed December 29, 2026. The firmware on `main` is the bu
   - **What gets saved:** the whole drive or just the pulls.
 - Remote: what's in the file.
   - Chip or tune and notes go in the header, and the chip or tune goes in the file name.
-  - Columns for coolant, oil and outside temperature, pull number and mark number.
-  - A summary of the pulls and marks at the end.
+  - Columns for coolant, oil and outside temperature, the check engine light, pull number and mark number.
+  - A summary of the pulls, marks and any check engine flashing at the end.
 - Remote: an AFR map by rpm and boost after each save.
   - It leaves out decel fuel cut (off boost and leaner than AFR 16.5, plus the half second after).
   - An adjustable AFR delay lines each reading up with the rpm and boost it came from. The file always keeps the AFR as read.
 
 **Laptop layout**
 
-- On a wide window (1100 px and up) the cards go into two columns, or three from 1600 px. The fast log sits on top at full width. Cards are packed by height when the page loads, so a card that grows later only pushes its own column down.
-- Live chart of rpm, boost and AFR while recording, with pulls shaded and marks drawn in.
+- On a wide window (1100 px and up) the cards are grouped by what they're for: Tuning, Driving, Warnings, Calibration and sensors, Look and lights, Fuel and service, and Setup. Each group is two columns wide, or three from 1600 px, under its own heading, and the header has a link to each group. The fast log sits on top of Tuning at full width. Narrowing the window puts the single column back.
+- Live chart of rpm, boost and AFR while recording, with pulls shaded, marks drawn in and check engine flashing in red.
 - In Chrome or Edge, a fast recording can be written straight to a file as it records.
-- Phones keep the single-column layout. The laptop changes leave the phone view as it was: card by card it's identical at 390, 430 and 820 px wide, apart from the fast log card.
+- Phones keep the single-column layout. Card by card the phone view is the same as 1.4.0 at 390, 430 and 820 px wide, apart from the new cards and rows.
+
+**Boost**
+
+- Gauges that also read vacuum: a new **Boost psi at low end x10** setting (0 by default, so a 0-15 psi gauge like the AEM 30-0309 works as before; -147 for a -30 inHg gauge). Vacuum shows as a negative pressure in the Remote and the fast log, and as 0 on the MFA.
+- **Zero** asks the cluster for a fresh reading first. It used to use the reading on screen, which could be old (see the Remote fix below). For a vacuum gauge it keeps atmospheric at 0 psi.
+- `/set_param` now stores negative values. It converted them to an unsigned number, which is undefined in C, so a negative setting could be stored as 0.
+
+**Wideband**
+
+- Read only with the engine running (tach at 300 rpm or more). The Remote shows **Engine off** until then.
+- Under the low end of the range for over a minute with the engine running is now an error (**No signal**: check the wiring, the fuse and the controller's status light), instead of warming up for ever. That's what showed with no sensor connected. Over the high end is still the controller's sensor error.
+
+**Sensor faults**
+
+- A coolant or oil temperature outside -40 to 150 °C (oil to 170 °C), or an outside temperature outside -45 to 75 °C, counts as a sensor fault instead of a reading. Before, only a fully open or shorted sender did, so a corroded plug could show as an overheating engine or set off the warning.
+- The fault flags must be steady (a count of 255, about 2.5 seconds of bad readings) before the oil and outside temperature MFA pages, the fuel digits and the warning colours show a fault, as the coolant reading already did. A loose plug no longer makes them flicker. The Remote follows the same rule.
+
+**Remote fixes**
+
+- Fixed a bug since 1.4.0: readings only kept coming while the Boost card's tiles were on screen, so in its calibration, or on the Wideband and Outside temperature cards, they could stop. They now keep coming while any part of the card is on screen.
+- **More › What's new** lists the changes in this version, with a link to this change log.
 
 **From the upstream-ready branch**
 
@@ -57,11 +90,11 @@ Adds, since 1.4.0. Committed December 29, 2026. The firmware on `main` is the bu
   - corrected warning-signal polarity and more warning sources on the Next
   - the two-second start-up display check
   - the 1.8 bar oil pressure input inversion option
-- Logging stays at the error level, so faults are easier to diagnose. 1.4.0 turned it off. Bluetooth stays off. The 4 MB image is 907,024 bytes of its 1,048,576-byte slot.
+- Logging stays at the error level, so faults are easier to diagnose. 1.4.0 turned it off. Bluetooth stays off. The 4 MB image is 914,688 bytes of its 1,048,576-byte slot.
 
 **Guides**
 
-- The fast log, with what's in the file.
+- The check engine light, the fast log with what's in the file, vacuum gauges and the wideband's statuses.
 - How to leave mobile data on with an iPhone: a one-time setting on the phone, Configure IP › Manual with no router. Nothing changes on the cluster.
 
 ## 1.4.0

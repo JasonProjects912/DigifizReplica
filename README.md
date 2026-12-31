@@ -5,7 +5,7 @@
 
 This repository is [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica) with **Digifiz Remote** added: a phone control panel for the Digifiz Next cluster, and a firmware build that has it built in. The upstream history is kept exactly as it is, so any branch here can later be offered back to upstream as a pull request. Upstream's own README follows below, unchanged.
 
-- **Get the firmware:** [Releases](https://github.com/JasonProjects912/DigifizReplica/releases). The latest release is 1.4.0, for the 4 MB and 8 MB layouts. 1.5.0 (fast log for tuning, laptop layout) is on `main`, and gets its release files once it has been driven. The same files are on the [remote-release-files](https://github.com/JasonProjects912/DigifizReplica/tree/remote-release-files) branch.
+- **Get the firmware:** [Releases](https://github.com/JasonProjects912/DigifizReplica/releases). The latest release is 1.5.0, for the 4 MB and 8 MB layouts: a check engine light from the ECU's wire, a fast log for tuning, a laptop layout, vacuum boost gauges and sensor fault fixes. The same files are on the [remote-release-files](https://github.com/JasonProjects912/DigifizReplica/tree/remote-release-files) branch.
 - **Install it from your phone:** [Install guide](Docs/DigifizRemote/install-firmware.md)
 - **Use the Remote:** [The easy guide](Docs/DigifizRemote/easy-guide.md). It also runs as a bookmark on stock firmware, set up from the [Digifiz Remote page](https://claude.ai/artifact/4yH6HSWNncNGQPLiSGTvd1).
 - **What changed:** [CHANGELOG.md](CHANGELOG.md) and [features](Docs/DigifizRemote/features-and-changelog.md)
@@ -17,12 +17,12 @@ Settings and the odometer carry over from stock firmware, and every new input, w
 
 | Branch | Built on | Flash layout of its releases |
 | --- | --- | --- |
-| `main` | Upstream `main` at 254e421 (December 23, 2026) | 8 MB (1.0 is 4 MB) |
+| `main` | Upstream `main` at 254e421 (December 23, 2026) | 8 MB (1.0 is 4 MB); 1.5.0 has both |
 | `remote-v1.0.24` | Upstream release v1.0.24 | 4 MB |
-| `upstream-ready` | Upstream `main` at 254e421 | A version for Sgw32 to merge: small commits, every cluster type builds, Bluetooth kept on unless you take its Bluetooth-off commit, and the fast log as a last, optional commit. Start with [its notes](https://github.com/JasonProjects912/DigifizReplica/blob/upstream-ready/Docs/DigifizRemote/README.md) |
+| `upstream-ready` | Upstream `main` at 254e421 | A version for Sgw32 to merge: small commits, every cluster type builds, Bluetooth kept on unless you take its Bluetooth-off commit, and the fast log, the 1.5.0 fixes and the check engine light as last, optional commits. Start with [its notes](https://github.com/JasonProjects912/DigifizReplica/blob/upstream-ready/Docs/DigifizRemote/README.md) |
 | `remote-release-files` | No source: files only | Both: the verified files of every release, one folder per version |
 
-Each Remote version is one commit with a tag: `remote-v1.0`, `remote-v1.2.9`, `remote-v1.2.9-8mb`, `remote-v1.4.0` and `remote-v1.4.0-8mb`. A tag's diff against its upstream base is the release's `.patch` file. Upstream's own `v*` tags aren't copied here: pushing them would start upstream's release workflow 25 times.
+Each Remote version has a tag: `remote-v1.0`, `remote-v1.2.9`, `remote-v1.2.9-8mb`, `remote-v1.4.0`, `remote-v1.4.0-8mb` and `remote-v1.5.0` (both layouts, built from the same commit). A tag's diff against its upstream base is the release's `.patch` file. Upstream's own `v*` tags aren't copied here: pushing them would start upstream's release workflow 25 times.
 
 ## Repository additions
 
