@@ -21,7 +21,7 @@ Each entry lists everything added since the published version before it. Develop
 
 ## 1.5.0
 
-Adds, since 1.4.0. Released December 30, 2026, for every Digifiz Next (Mk1, Mk2 and Mk3 boards, 4 MB and 8 MB layouts). The fast log was tested on a Digifiz Next MK3 (4 MB layout) on December 29; the rest was tested on the simulated cluster and is being tested in a car.
+Adds, since 1.4.0. Released December 30, 2026, for every Digifiz Next (Mk1, Mk2 and Mk3 boards, 4 MB and 8 MB layouts). Installed on a Digifiz Next MK3 (4 MB layout) on December 30, 2026, and working; the fast log was tried there on December 29. The check engine light hasn't been checked with the engine running yet, and boost and the wideband aren't wired yet.
 
 **Check engine light (new)**
 

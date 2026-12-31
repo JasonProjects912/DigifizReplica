@@ -20,11 +20,12 @@ The gauge’s own power wiring (red to switched 12 V on a 5 A fuse, black to gro
 | --- | --- | --- | --- |
 | 10 kΩ resistor | 1% metal film, ¼ W, through-hole | 1 (buy a few) | In series with the AEM white wire, the top of the divider |
 | 15 kΩ resistor | 1% metal film, ¼ W, through-hole | 1 (buy a few) | From cluster pin 4 to pin 3, the bottom of the divider |
-| Pre-crimped 4-pin lead for the ADC Exp. socket | KF2510 (2.54 mm) 4-pin female housing on about 20 cm of 22 AWG wire, ends stripped and tinned, such as Abra CAB-KF2510-4-F | 1 | Plugs into the cluster. Boost uses positions 3 and 4. Position 1 comes out; 2 waits for a wideband |
+| Pre-crimped 4-pin lead for the ADC Exp. socket | KF2510 (2.54 mm) 4-pin female housing on about 20 cm of 22 AWG wire, ends stripped and tinned (cut the tinned ends off before crimping), such as Abra CAB-KF2510-4-F | 1 | Plugs into the cluster. Boost uses positions 3 and 4. Position 1 comes out; 2 waits for a wideband |
 | Signal wire | 2-core, 22 AWG (0.35 mm²), twisted pair or shielded | Gauge-to-cluster run plus 30 cm | Carries white and brown from the gauge to the cluster |
-| Heat shrink | Adhesive-lined, about 3 mm and 6 mm | A few pieces | Over each joint, then one piece over the whole divider |
+| Uninsulated butt splices | Seamless barrel crimp splices, 22–18 AWG (red size); one 16–14 AWG (blue) if you’ll add the wideband | A pack | One for each joint: A, B and C, and two at the gauge end |
+| Heat shrink | Adhesive-lined, about 3 mm and 6 mm | A few pieces | Over each splice, then one piece over the whole divider |
 | 2-pin connector (optional) | Deutsch DT, Superseal or similar weatherproof pair | 1 pair | Lets the gauge or the cluster come out without cutting wires |
-| Tools | Soldering iron and solder, a pin to release terminals, multimeter (DC volts and ohms) | — | Building and checking the lead |
+| Tools | Ratcheting crimper with a die for uninsulated terminals, wire strippers, heat gun, a pin to release terminals, multimeter (DC volts and ohms) | — | Building and checking the lead |
 
 ## Build the divider lead
 
@@ -41,20 +42,20 @@ Resistors have no polarity, so neither one can go in backwards. What can go wron
 | 10 kΩ | brown, black, black, red, brown | brown, black, orange, gold | 9.9–10.1 kΩ |
 | 15 kΩ | brown, green, black, red, brown | brown, green, orange, gold | 14.85–15.15 kΩ |
 
-Only the second band differs: black on the 10 kΩ, green on the 15 kΩ. Bands are hard to read on blue bodies, so meter each resistor and keep the two apart until they’re soldered.
+Only the second band differs: black on the 10 kΩ, green on the 15 kΩ. Bands are hard to read on blue bodies, so meter each resistor and keep the two apart until they’re crimped in.
 
 ### Steps
 
 1. **Find which lead wires are 3 and 4.** Key on, meter on DC volts, black probe on chassis ground. Touch the red probe to each end pin of the cluster’s ADC Exp. socket: the one reading 3.3 V is pin 1, and pins 3 and 4 are the far two. Key off. Hold the lead’s plug up to the socket the way it latches, and tape-flag the wires for positions 3 and 4.
 2. **Take out position 1.** Press each terminal’s catch through the small window in the housing with a pin and pull the wire out. If it won’t come, cut that wire about 1 cm from the housing and seal the end with heat shrink folded over. Leave position 2 in place with its end taped: it is for a wideband later. Nothing should connect to pin 1, the cluster’s unfused 3.3 V.
 3. **Run the signal pair.** Cut the 2-core wire to reach from the gauge to the back of the cluster, with slack to pull the cluster out. Route it away from the coil, plug leads and alternator wiring. Flag which core is signal (white) and which is ground (brown). Don’t join the gauge end yet.
-4. **Heat shrink on first.** Slide a small piece onto the signal core, lead wire 4 and lead wire 3, and one large piece over the whole bundle.
-5. **Joint A.** Trim the resistor legs to about 3/8 in (10 mm). Lay the signal core along one leg of the 10 kΩ, wrap the strands around it and solder.
-6. **Joint B.** Twist together the other 10 kΩ leg, one leg of the 15 kΩ and lead wire 4. Solder.
-7. **Joint C.** Twist together the other 15 kΩ leg, the ground core and lead wire 3. Solder.
+4. **Heat shrink on first.** Slide a small piece onto the signal core, lead wire 4 and lead wire 3, and one large piece over the whole bundle. Cut the lead’s tinned ends off and strip each wire about 1/4 in (6 mm): solder under a crimp creeps, and the joint works loose. Crimped joins stay flexible and don’t weaken the wire the way solder does.
+5. **Joint A.** Trim the resistor legs to about 1/2 in (12 mm) and fold each back on itself, so the thin leg fills the barrel. In one butt splice, crimp the signal core into one end and one leg of the 10 kΩ into the other. Tug each side: neither should move.
+6. **Joint B.** In a second splice, lead wire 4 goes into one end, and the other 10 kΩ leg and one leg of the 15 kΩ go in together at the other end. Crimp and tug.
+7. **Joint C.** In a third splice, lead wire 3 goes into one end, and the other 15 kΩ leg and the ground core go in together at the other end. Crimp and tug.
 8. **Check with the meter on ohms** before anything has power (table below). The first row alone tells you whether it’s right.
-9. **Insulate.** Shrink the pieces over A, B and C separately (B and C must not touch), then the large piece over the whole divider.
-10. **Gauge end.** Join the signal core to the AEM **white** wire (Connector A pin 9) and the ground core to the **brown** wire (pin 10). Solder and heat shrink, or use the 2-pin connector. Leave the AEMnet wires (pins 3 and 4) alone.
+9. **Insulate.** The splices are bare metal, so shrink the pieces over A, B and C separately (B and C must not touch), then the large piece over the whole divider.
+10. **Gauge end.** Join the signal core to the AEM **white** wire (Connector A pin 9) and the ground core to the **brown** wire (pin 10). Crimp each in a butt splice and heat shrink it, or use the 2-pin connector. Leave the AEMnet wires (pins 3 and 4) alone.
 11. **Ground the gauge at the cluster’s ground.** Put the gauge’s black power ground on the same ground point the cluster harness uses, so the two grounds agree.
 
 ### Ohm check, before power
@@ -68,7 +69,7 @@ Meter on ohms, gauge end not joined yet (or the gauge unplugged).
 | Signal core and position 3 | 25 kΩ | 25 kΩ | 15 kΩ |
 | Ground core and position 3 | 0 Ω | 0 Ω | 0 Ω |
 
-0 Ω between positions 4 and 3 means joints B and C are touching. An open reading (OL) means a joint isn’t soldered.
+0 Ω between positions 4 and 3 means joints B and C are touching. An open reading (OL) means a crimp didn’t catch the wire or the resistor leg: cut it out and crimp a new splice.
 
 ## Check it before and after plugging in
 
@@ -115,7 +116,7 @@ A gaugeless AEM X-Series Inline (30-0310) goes on plug position 2 through a seco
 1. **Mount the sensor.** Put the bung 18 inches (45 cm) after the exhaust port, in the downpipe, with the sensor more than 10° above horizontal but not straight up. The exhaust ahead of it must be leak-free, or it reads lean.
 2. **Power the controller.** Red to switched 12 V with a 5 A fuse, black to the same ground point as the cluster.
 3. **Build the second divider on lead wire 2,** the one you left taped. It is the same as the boost one: the controller’s **white** core through the 10 kΩ to a joint with the 15 kΩ and lead wire 2.
-4. **Share the ground joint.** The other leg of the second 15 kΩ and the controller’s **brown** core join joint C. Twist the two brown cores and lead wire 3 together first, then add the second 15 kΩ leg, and solder.
+4. **Share the ground joint.** Cut off joint C and crimp a new one in a 16–14 AWG (blue) uninsulated splice: lead wire 3, its stripped end folded double, into one end; both **brown** cores and both 15 kΩ legs into the other. Tug, then heat shrink.
 5. **Ohm check, before power** (gauge and controller unplugged): position 2 to 3 reads 15 kΩ, the wideband’s white core to position 2 reads 10 kΩ, and position 2 to position 4 reads 30 kΩ. If position 2 to 4 reads 0 Ω, the two dividers are touching.
 6. **Turn it on in Remote.** Wideband card › **Wideband input** on, **Signal wire on** ADC Exp. pin 2 (OUT+). Tap **Save to cluster**. With the engine off, **Mixture now** shows **Engine off**: the wideband is only read while the tach shows the engine running. The pin voltage still shows, so you can check the wiring with the key on. Start the engine and it shows **Warming up** while the controller puts out under 0.5 V, usually within 30 seconds, and then the reading. A warmed-up engine at 14.7 AFR shows about 1.86 V on the pin.
 7. **Set the lean warning** from your tune: the leanest mixture you accept, and the boost above which it counts (3.0 psi to start). It needs the boost input on. Tap **Save to cluster**.

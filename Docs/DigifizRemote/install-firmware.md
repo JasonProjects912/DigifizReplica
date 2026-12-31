@@ -4,7 +4,7 @@ Dec 30, 2026 · Jason
 
 Digifiz Remote firmware makes Remote the cluster’s own page: join the cluster’s Wi-Fi, open 192.168.4.1, and Remote opens with no bookmark. It also adds a 12-hour clock, a logo light switch, six colour themes and a checked firmware install. You install it from an iPhone or Android phone in about five minutes, your settings and odometer carry over, and the original firmware goes back on the same way.
 
-**Status:** 1.5.0 is the latest release. It’s tested on a simulated cluster, and its fast log on a real Digifiz Next MK3 (4 MB layout); 1.4.0 runs on the same cluster. Boost and the wideband haven’t been tried with anything wired yet. Install it on your own cluster before passing it on. If the new firmware fails to start five times in a row, the cluster goes back to its previous firmware by itself.
+**Status:** 1.5.0 is the latest release. It’s tested on a simulated cluster, and installed and working on a real Digifiz Next MK3 (4 MB layout) since December 30, 2026. Boost and the wideband haven’t been tried with anything wired yet. Install it on your own cluster before passing it on. If the new firmware fails to start five times in a row, the cluster goes back to its previous firmware by itself.
 
 It’s for the PHOL-LABS Digifiz Next cluster (ESP32-S3): Mk1, Mk2 and Mk3 boards, 4 MB and 8 MB layouts. The MFA, the open (password-free) Wi-Fi and every existing setting work as before.
 
@@ -130,4 +130,4 @@ What has been tested:
 - **Fallback** in seven scenarios, including a first install made by the original firmware and a build whose web page never starts.
 - **Layout check** on the real images, cut into random upload chunks.
 
-On a real cluster: 1.4.0, and 1.5.0’s fast log, on a Digifiz Next MK3 (4 MB). Not yet tested: the 8 MB layout, and boost or a wideband with anything wired.
+On a real cluster: 1.4.0, then 1.5.0, on a Digifiz Next MK3 (4 MB). Not yet tested: the 8 MB layout, and boost or a wideband with anything wired.
