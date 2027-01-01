@@ -24,7 +24,7 @@ Install from the Remote: Firmware > Choose firmware file, then pick `digifiz-nex
 - The new settings code on Espressif's own storage code, in a 16 KB area filled like a cluster's: radio calibration, Wi-Fi with and without a home network, a cluster already stuck on 1.4.0, then 20 key cycles of changes. Every save stored, every setting and the odometer came back. Also reset to defaults, and older firmware reading the new form.
 - The Remote test suite, plus a new test for a failed save.
 - The image is valid, carries the same layout and display tags as 1.4.0, and has the 1.4.1 Remote built in.
-- Not yet run on a cluster.
+- On a real cluster: installed December 31, 2026 on the 4 MB cluster it was made for, where settings had been going back at every key-on. Settings now stay through a key cycle.
 
 **Files**
 
