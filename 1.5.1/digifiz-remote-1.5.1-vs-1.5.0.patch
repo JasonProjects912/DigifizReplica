@@ -1,0 +1,659 @@
+diff --git a/ESP32/Digifiz/CMakeLists.txt b/ESP32/Digifiz/CMakeLists.txt
+index 7511f5b..116abc4 100644
+--- a/ESP32/Digifiz/CMakeLists.txt
++++ b/ESP32/Digifiz/CMakeLists.txt
+@@ -26,7 +26,7 @@ list(APPEND EXTRA_COMPONENT_DIRS ../components/nvs_wifi_connect/)
+ list(APPEND EXTRA_COMPONENT_DIRS components/xparam/)
+ 
+ if(NOT DEFINED PROJECT_VER)
+-    set(PROJECT_VER "remote-1.5.0")
++    set(PROJECT_VER "remote-1.5.1")
+ endif()
+ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+ project(Digifiz)
+diff --git a/ESP32/Digifiz/components/xparam/xparam.c b/ESP32/Digifiz/components/xparam/xparam.c
+index 23b21e7..4de5c4a 100644
+--- a/ESP32/Digifiz/components/xparam/xparam.c
++++ b/ESP32/Digifiz/components/xparam/xparam.c
+@@ -145,11 +145,9 @@ uint8_t xparam_table_from_blob(xparam_table_t* table, uint8_t* buf)
+                     found = 1;
+ 				}
+ 			}
+-			if(!found){
+-                LOG("XPARAM load table:"
+-                    "Missing data for parameter #%d %s."
+-                    "Default value keept.\n", i, param->p_name);
+-            }
++			// Not in the image: the default stays. Since Remote 1.4.1 the stored image only
++			// holds settings that differ from their defaults, so this is normal and not logged.
++			(void)found;
+ 		}
+ 		return 1;
+ 	}
+diff --git a/ESP32/Digifiz/components/xparam/xparam.h b/ESP32/Digifiz/components/xparam/xparam.h
+index 690587b..19029d1 100644
+--- a/ESP32/Digifiz/components/xparam/xparam.h
++++ b/ESP32/Digifiz/components/xparam/xparam.h
+@@ -225,6 +225,11 @@ static_assert(	sizeof(xparam_store_t)  == 16,
+  */
+ uint8_t* xparam_table_to_blob(xparam_table_t* table);
+ 
++/** @brief Key stored for @p param in a serialized image (crc of its field name). */
++uint32_t xparam_get_key(xparam_t* param);
++/** @brief Check value stored next to @p data in a serialized image. */
++uint32_t xparam_get_value_crc(uint32_t data);
++
+ /*
+  * Load table values from data blob.
+  * Return 1 if table was found in blob, 0 if no table is found.
+diff --git a/ESP32/Digifiz/main/digifiz_ws_server.c b/ESP32/Digifiz/main/digifiz_ws_server.c
+index f395d3e..70e3c6b 100644
+--- a/ESP32/Digifiz/main/digifiz_ws_server.c
++++ b/ESP32/Digifiz/main/digifiz_ws_server.c
+@@ -544,19 +544,29 @@ static int running_flash_code(void)
+     return -1;
+ }
+ 
+-// Firmware version and layout, for Digifiz Remote's firmware card
++// Firmware version and layout, for Digifiz Remote's firmware card. Since 1.5.1 also the settings
++// storage (NVS) use: entries of 32 bytes, used, free, available for data (free less the page NVS
++// keeps for itself) and total, the size a settings save writes,
++// how many settings differ from their defaults, and the last save's result since start.
+ static esp_err_t api_version_handler(httpd_req_t *req)
+ {
+     const esp_app_desc_t *d = esp_app_get_description();
+     const esp_partition_t *run = esp_ota_get_running_partition();
+-    char out[448];
++    nvs_stats_t ns = {0};
++    bool have_ns = nvs_get_stats(NULL, &ns) == ESP_OK;
++    int ls = params_last_save();
++    char out[640];
+     snprintf(out, sizeof(out),
+              "{\"project\":\"%s\",\"version\":\"%s\",\"date\":\"%s\",\"time\":\"%s\",\"idf\":\"%s\","
+-             "\"layout_mb\":%d,\"flash_mb\":%d,\"slot\":\"%s\",\"edition\":\"remote\",\"build\":\"%s\",\"display\":\"%s\",\"trial\":%s}",
++             "\"layout_mb\":%d,\"flash_mb\":%d,\"slot\":\"%s\",\"edition\":\"remote\",\"build\":\"%s\",\"display\":\"%s\",\"trial\":%s,"
++             "\"nvs\":{\"ok\":%s,\"used\":%u,\"free\":%u,\"avail\":%u,\"total\":%u,\"store_bytes\":%u,\"changed\":%d,\"save\":\"%s\"}}",
+              d->project_name, d->version, d->date, d->time, d->idf_ver,
+              table_layout_mb(), flash_mb_from_code(running_flash_code()),
+              run ? run->label : "", dfz_layout_tag, dfz_display_tag + sizeof("DFZ-DISPLAY-") - 1,
+-             ota_guard_on_trial() ? "true" : "false");
++             ota_guard_on_trial() ? "true" : "false",
++             have_ns ? "true" : "false", (unsigned)ns.used_entries, (unsigned)ns.free_entries, (unsigned)ns.available_entries, (unsigned)ns.total_entries,
++             (unsigned)params_store_bytes(), params_changed(),
++             ls == 1 ? "stored" : ls == 2 ? "failed" : "none");
+     httpd_resp_set_type(req, "application/json");
+     httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+     return httpd_resp_sendstr(req, out);
+diff --git a/ESP32/Digifiz/main/params.c b/ESP32/Digifiz/main/params.c
+index 1db6427..5585f47 100644
+--- a/ESP32/Digifiz/main/params.c
++++ b/ESP32/Digifiz/main/params.c
+@@ -19,86 +19,130 @@ xparam_table_t params_table = {
+     .n_params = XPARAM_COUNT(digifiz_parameters),
+ };
+ 
+-void saveParameters()
++/* Save fix (Remote 1.4.1 and 1.5.1)
++ * The NVS partition is 16 KB and also holds Wi-Fi and PHY calibration data.
++ * Firmware up to 1.4.0 kept two full images of every setting there ("default"
++ * and "store", about 2.7 KB each), and rewriting "store" needs room for a third
++ * copy while it is written. On a full partition the write failed silently, so
++ * settings went back to the old values at the next start.
++ * Now the defaults stay in RAM (taken from the compiled-in table at start), the
++ * "default" key is erased, and "store" holds only settings that differ from
++ * their defaults, in the same xparam image format: older firmware reads it and
++ * keeps defaults for anything missing. */
++static uint32_t* s_defaults = NULL;
++// Result of the last settings save since start, for the Remote's storage readout: 0 none yet, 1 stored, 2 failed
++static int s_last_save = 0;
++
++static void capture_defaults(void)
++{
++    if (s_defaults) return;
++    s_defaults = malloc(params_table.n_params * sizeof(uint32_t));
++    if (!s_defaults) {
++        ESP_LOGE(TAG, "No memory for the default values.");
++        return;
++    }
++    for (int i = 0; i < params_table.n_params; i++) s_defaults[i] = params_table.params[i].value;
++}
++
++static int changed_count(void)
++{
++    int n = 0;
++    for (int i = 0; i < params_table.n_params; i++) {
++        xparam_t* p = &params_table.params[i];
++        if (p->value_type == XPARAM_STRING) continue;
++        if (!s_defaults || p->value != s_defaults[i]) n++;
++    }
++    return n;
++}
++
++// Image of the settings that differ from their defaults (all of them if the defaults are unknown).
++static uint8_t* sparse_blob(size_t* len)
++{
++    int n = changed_count();
++    *len = XPARAM_IMAGE_SIZE(n);
++    xparam_img_t* img = malloc(*len);
++    if (!img) return NULL;
++    img->header.magic = XPARAM_MAGIC;
++    img->header.n_params = n;
++    img->header._reserved[0] = 0;
++    img->header._reserved[1] = 0;
++    int k = 0;
++    for (int i = 0; i < params_table.n_params && k < n; i++) {
++        xparam_t* p = &params_table.params[i];
++        if (p->value_type == XPARAM_STRING) continue;
++        if (s_defaults && p->value == s_defaults[i]) continue;
++        img->params[k].data = p->value;
++        img->params[k].key = xparam_get_key(p);
++        img->params[k].crc = xparam_get_value_crc(p->value);
++        img->params[k]._reserved = 0;
++        k++;
++    }
++    return (uint8_t*)img;
++}
++
++// Writes a blob; if the partition is full, frees the old "default" copy and then the old value, and tries again.
++static esp_err_t set_blob_room(nvs_handle_t h, const char* key, const void* data, size_t len)
++{
++    esp_err_t err = nvs_set_blob(h, key, data, len);
++    if (err == ESP_ERR_NVS_NOT_ENOUGH_SPACE) {
++        ESP_LOGW(TAG, "NVS full writing %s, freeing space", key);
++        if (nvs_erase_key(h, "default") == ESP_OK) nvs_commit(h);
++        err = nvs_set_blob(h, key, data, len);
++    }
++    if (err == ESP_ERR_NVS_NOT_ENOUGH_SPACE) {
++        // The new value is still in RAM: drop the old one to make room for it.
++        if (nvs_erase_key(h, key) == ESP_OK) nvs_commit(h);
++        err = nvs_set_blob(h, key, data, len);
++    }
++    if (err == ESP_OK) err = nvs_commit(h);
++    if (err != ESP_OK) ESP_LOGE(TAG, "Writing %s failed: %s", key, esp_err_to_name(err));
++    return err;
++}
++
++esp_err_t saveParameters(void)
+ {
+   #ifdef DISABLE_EEPROM
+-  return;
++  return ESP_OK;
+   #endif
+     // Open NVS namespace
+     nvs_handle_t my_handle;
+     esp_err_t err = nvs_open("digifiz", NVS_READWRITE, &my_handle);
+     if (err != ESP_OK) {
+         printf("Error (%s) opening NVS handle!\n", esp_err_to_name(err));
+-    } else {
+-        // Write parameters data to NVS
+-        ESP_LOGI(TAG, "writing parameters to NVS...");
+-        uint8_t* blob_data = xparam_table_to_blob(&params_table);
+-        if (blob_data){
+-            nvs_set_blob(my_handle, "store", blob_data, XPARAM_IMAGE_SIZE(params_table.n_params));
+-            // Commit changes to NVS
+-            err = nvs_commit(my_handle);
+-            if (err != ESP_OK) {
+-                printf("Error (%s) committing data to NVS!\n", esp_err_to_name(err));
+-            }
+-            free(blob_data);
+-            ESP_LOGI(TAG, "write ok");
+-        }
+-        else{
+-            ESP_LOGE(TAG, "Data blob malloc failed during parameters store.");
+-        }
+-        
+-        // Write status data
+-        ESP_LOGI(TAG, "writing status to NVS...");
+-        nvs_set_blob(my_handle, "status", (uint8_t*)&digifiz_status, sizeof(digifiz_status));
+-        // Commit changes to NVS
+-        err = nvs_commit(my_handle);
+-        if (err != ESP_OK) {
+-            printf("Error (%s) committing data to NVS!\n", esp_err_to_name(err));
+-        }
+-        else{
+-            ESP_LOGI(TAG, "write ok");
+-        }
+-
+-        // Close NVS
+-        nvs_close(my_handle);
++        return err;
++    }
++    // Write parameters data to NVS: only the settings that differ from their defaults
++    size_t len = 0;
++    uint8_t* blob_data = sparse_blob(&len);
++    esp_err_t err_store = ESP_ERR_NO_MEM;
++    if (blob_data){
++        err_store = set_blob_room(my_handle, "store", blob_data, len);
++        free(blob_data);
++    }
++    else{
++        ESP_LOGE(TAG, "Data blob malloc failed during parameters store.");
+     }
++    // Write status data (odometer, trip memories)
++    esp_err_t err_status = set_blob_room(my_handle, "status", (uint8_t*)&digifiz_status, sizeof(digifiz_status));
++    nvs_close(my_handle);
++    esp_err_t res = err_store != ESP_OK ? err_store : err_status;
++    s_last_save = res == ESP_OK ? 1 : 2;
++    return res;
+ }
+ 
++int params_last_save(void) { return s_last_save; }
++int params_changed(void) { return changed_count(); }
++size_t params_store_bytes(void) { return XPARAM_IMAGE_SIZE(changed_count()); }
++
+ void load_defaults()
+ {
+     ESP_LOGI(TAG, "Restoring default parameter values...");
+-    nvs_handle_t my_handle;
+-    esp_err_t err = nvs_open("digifiz", NVS_READWRITE, &my_handle);
+-    if (err != ESP_OK) {
+-        printf("Error (%s) opening NVS handle!\n", esp_err_to_name(err));
+-    } 
+-    else
+-    {
+-        size_t blob_len = 0;
+-        err = nvs_get_blob(my_handle, "default", NULL, &blob_len);
+-        if (err == ESP_OK){
+-            // found nvs key
+-            uint8_t* blob = malloc(blob_len);
+-            if (blob){
+-                ESP_LOGI(TAG, "Malloc %d bytes.", blob_len);
+-                nvs_get_blob(my_handle, "default", blob, &blob_len);
+-                xparam_table_from_blob(&params_table, blob);
+-                ESP_LOGI(TAG, "Default parameter values loaded.");
+-                nvs_close(my_handle);
+-                free(blob);
+-            }
+-            else{
+-                ESP_LOGE(TAG, "Blob malloc failed when reading parameters.");
+-            }
+-        }
+-        else if (err == ESP_ERR_NVS_NOT_FOUND){
+-            nvs_close(my_handle);
+-            ESP_LOGW(TAG, "NVS key default not found.");
+-        }
+-        else{
+-            printf("Error (%s) opening NVS key!\n", esp_err_to_name(err));
+-        }
++    if (!s_defaults) {
++        ESP_LOGE(TAG, "Default values not captured.");
++        return;
+     }
++    for (int i = 0; i < params_table.n_params; i++) params_table.params[i].value = s_defaults[i];
++    ESP_LOGI(TAG, "Default parameter values loaded.");
+ }
+ 
+ void reinit_load_default_color_scheme()
+@@ -157,27 +201,13 @@ void initEEPROM()
+     } 
+     else
+     {
+-        // check if default data was stored
+-        ESP_LOGI(TAG, "Checking for default data");
+-        size_t default_len = 0;
+-        err = nvs_get_blob(my_handle, "default", NULL, &default_len);
+-        if (1) {//((err == ESP_ERR_NVS_NOT_FOUND) || (default_len != XPARAM_IMAGE_SIZE(params_table.n_params))){
+-            // no default data or old data
+-            ESP_LOGW(TAG, "No default data found. Storing...");
+-            uint8_t* blob_data = xparam_table_to_blob(&params_table);
+-            if (blob_data){
+-                nvs_set_blob(my_handle, "default", blob_data, XPARAM_IMAGE_SIZE(params_table.n_params));
+-                // Commit changes to NVS
+-                err = nvs_commit(my_handle);
+-                if (err != ESP_OK) {
+-                    printf("Error (%s) committing data to NVS!\n", esp_err_to_name(err));
+-                }
+-                free(blob_data);
+-                ESP_LOGI(TAG, "write ok");
+-            }
+-            else{
+-                ESP_LOGE(TAG, "Data blob malloc failed during parameters store.");
+-            }
++        // The defaults now stay in RAM. Firmware up to 1.4.0 kept a full copy in NVS: remove it to free space.
++        capture_defaults();
++        bool shrink = false;
++        if (nvs_erase_key(my_handle, "default") == ESP_OK) {
++            nvs_commit(my_handle);
++            ESP_LOGW(TAG, "Removed the old defaults copy from NVS.");
++            shrink = true;
+         }
+ 
+         // load parameters
+@@ -192,10 +222,12 @@ void initEEPROM()
+                 nvs_get_blob(my_handle, "store", blob, &blob_len);
+                 if (xparam_table_from_blob(&params_table, blob)){
+                     ESP_LOGI(TAG, "Parameters load done.");
++                    // An old full image: store it again with only the changed settings.
++                    if (blob_len != XPARAM_IMAGE_SIZE(changed_count())) shrink = true;
+                 }
+                 else{
+                     ESP_LOGW(TAG, "No parameters image found. Loading default.");
+-                    saveParameters();
++                    shrink = true; // saved after the status is loaded, so the odometer is kept
+                 }
+                 free(blob);
+             }
+@@ -205,7 +237,7 @@ void initEEPROM()
+         }
+         else if (err == ESP_ERR_NVS_NOT_FOUND){
+             ESP_LOGW(TAG, "NVS key not found. Loading default.");
+-            saveParameters();
++            shrink = true; // saved after the status is loaded, so the odometer is kept
+         }
+         else{
+             printf("Error (%s) opening NVS key!\n", esp_err_to_name(err));
+@@ -243,6 +275,10 @@ void initEEPROM()
+         }
+ 
+         nvs_close(my_handle);
++        if (shrink) {
++            esp_err_t s = saveParameters();
++            ESP_LOGW(TAG, "Settings stored in the compact form: %s", esp_err_to_name(s));
++        }
+     }
+ 
+     ESP_LOGI(TAG, "initEEPROM ended");
+diff --git a/ESP32/Digifiz/main/params.h b/ESP32/Digifiz/main/params.h
+index 08eeaf3..7364169 100644
+--- a/ESP32/Digifiz/main/params.h
++++ b/ESP32/Digifiz/main/params.h
+@@ -52,11 +52,21 @@ void reinit_load_default_color_scheme();
+  */
+ void initEEPROM();
+ 
+-// /**
+-//  * @brief Save parameters e.g. while driving
+-//  * 
+-//  */
+-void saveParameters();
++/**
++ * @brief Save parameters e.g. while driving.
++ *
++ * Only settings that differ from their defaults are stored, so the image stays
++ * small enough to rewrite inside the 16 KB NVS partition.
++ * @return ESP_OK when both the settings and the status were stored.
++ */
++esp_err_t saveParameters(void);
++
++/** @brief Last settings save since start: 0 none yet, 1 stored, 2 failed (storage readout). */
++int params_last_save(void);
++/** @brief Number of settings that differ from their defaults, i.e. what a save stores. */
++int params_changed(void);
++/** @brief Size in bytes of the settings image a save writes now. */
++size_t params_store_bytes(void);
+ 
+ extern digifiz_pars_t digifiz_parameters;
+ extern digifiz_stats_t digifiz_status;
+diff --git a/ESP32/Digifiz/main/protocol.c b/ESP32/Digifiz/main/protocol.c
+index ddb9242..39a235a 100644
+--- a/ESP32/Digifiz/main/protocol.c
++++ b/ESP32/Digifiz/main/protocol.c
+@@ -133,6 +133,22 @@ static const ParameterMap parameter_map[] = {
+     {"PARAMETER_SAVE_PARAMS", PARAMETER_SAVE_PARAMS},
+ };
+ 
++// Settings storage (NVS) use, for owners and maintainers comparing clusters (1.5.1)
++static void printStorage()
++{
++  char buf[160];
++  nvs_stats_t ns = {0};
++  if (nvs_get_stats(NULL, &ns) == ESP_OK) {
++    snprintf(buf, sizeof(buf), "NVS entries: %u used, %u available, %u total (32 bytes each)\n",
++             (unsigned)ns.used_entries, (unsigned)ns.available_entries, (unsigned)ns.total_entries);
++    printLnCString(buf);
++  }
++  int ls = params_last_save();
++  snprintf(buf, sizeof(buf), "Settings image: %u bytes, %d changed from default. Last save: %s\n",
++           (unsigned)params_store_bytes(), params_changed(), ls == 1 ? "stored" : ls == 2 ? "FAILED" : "none since start");
++  printLnCString(buf);
++}
++
+ static void printAbout()
+ {
+   printLnCString("Digifiz Replica by PHOL-LABS.\n");
+@@ -395,7 +411,7 @@ static void printHelp()
+     printLnCString("RTC OK\n");
+   else
+     printLnCString("RTC NOT OK\n");
+-  printLnCString("Extra commands: adc 0, daily_raw 0, ntc_r 0, backup\n");
++  printLnCString("Extra commands: adc 0, daily_raw 0, ntc_r 0, backup, storage\n");
+ }
+ 
+ // Function to map parameter name to enum value
+@@ -824,8 +840,11 @@ void processData(int parameter,long value)
+     }
+     else if (par==PARAMETER_SAVE_PARAMS)
+     {
+-      printLnCString("PARAMETER_SAVE_PARAMS\n");
+-      saveParameters();
++      // Reply only after the write, so the Remote knows whether it stuck (Remote 1.4.1)
++      if (saveParameters() == ESP_OK)
++        printLnCString("PARAMETER_SAVE_PARAMS\n");
++      else
++        printLnCString("PARAMETER_STORE_FAILED\n");
+     }
+     else
+     {
+@@ -1209,7 +1228,11 @@ void protocolParse(char* buf, uint8_t len)
+                 }
+                 else if (strcmp(cmd_buffer_par,"save")==0)
+                 {
+-                    saveParameters();
++                    printLnCString(saveParameters() == ESP_OK ? "Settings stored.\n" : "Settings NOT stored: storage full or failing.\n");
++                }
++                else if (strcmp(cmd_buffer_par,"storage")==0)
++                {
++                    printStorage();
+                 }
+                 else if (strcmp(cmd_buffer_par,"backup")==0)
+                 {
+diff --git a/Remote/package.json b/Remote/package.json
+index 67a01c4..b2eeefe 100644
+--- a/Remote/package.json
++++ b/Remote/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "digifiz-remote",
+-  "version": "1.4.0",
++  "version": "1.5.1",
+   "description": "Digifiz Remote: phone control panel for the Digifiz Next cluster (bookmarklet and built-in firmware page)",
+   "scripts": {
+     "build": "node build.js",
+diff --git a/Remote/src/core.js b/Remote/src/core.js
+index 2b2f8eb..850379a 100644
+--- a/Remote/src/core.js
++++ b/Remote/src/core.js
+@@ -115,7 +115,7 @@ function DR(env) {
+     '#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-20px);opacity:0;z-index:9;background:#fff;color:#111;font-weight:600;padding:10px 16px;border-radius:12px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}' +
+     '#toast.on{opacity:1;transform:translateX(-50%)}#toast.err{background:var(--bad);color:#fff}' +
+     '.warn{color:var(--acc)}' +
+-    '.cell{border-top:1px solid var(--line);padding:9px 0}.cell b{font-weight:600}.cell small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.cell .fx{color:var(--bad)}.cell .on{color:var(--acc)}.nt{color:var(--tx)}';
++    '.cell{border-top:1px solid var(--line);padding:9px 0}.cell b{font-weight:600}.cell small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.cell .fx{color:var(--bad)}.cell .on{color:var(--acc)}.nt{color:var(--tx)}.v.bad{color:var(--bad)}';
+ 
+   var H =
+     '<header><h1>Digifiz <b>Remote</b></h1><div id="conn"><i></i><span>Connecting…</span></div></header>' +
+@@ -308,6 +308,7 @@ function DR(env) {
+       '<div class="g2" style="margin-top:10px"><button class="p" data-a="rsGo" id="rsGo">Restore</button><button data-a="rsNo">Cancel</button></div></div>' +
+       '<p class="mut">Segment colors set in the original portal aren’t included.</p>') +
+     c('Firmware', '<div class="row"><span>Installed<small id="fwSub">Checking…</small></span><span class="v" id="fwVer">—</span></div>' +
++      '<div class="row" id="fwNvsR" style="display:none"><span>Settings storage<small id="fwNvsSub"></small></span><span class="v" id="fwNvs" style="font-size:22px;white-space:nowrap">—</span></div>' +
+       '<label class="btn" for="fwFile" style="margin-top:8px">Choose firmware file</label><input type="file" id="fwFile" class="fh" accept=".bin,application/octet-stream">' +
+       '<div id="fwBox" style="display:none"><div class="res" id="fwInfo"></div><div class="prog" id="fwProg" style="display:none"><i id="fwBar"></i></div>' +
+       '<div class="fws"><span>1</span><div><b>Save a backup</b><small id="fwBkTx">Settings and odometer, saved to Files</small></div><button data-a="fwBk" id="fwBk">Save backup</button></div>' +
+@@ -319,7 +320,10 @@ function DR(env) {
+       '<div class="g3" style="margin-top:8px"><button data-a="cmdQ" data-c="about 0">About</button><button data-a="cmdQ" data-c="ntc_r 0">Sensor ohms</button><button data-a="cmdQ" data-c="adc 0">Raw inputs</button></div>' +
+       '<div id="log"></div><p class="mut">Commands go straight to the cluster, the same as on the original page. Some change settings or reset counters; the three buttons above only read. A command needs a value after it, such as <b>ntc_r 0</b>.</p></details></section>' +
+     c('More', '<button data-a="portal">Open the original page</button><p class="mut">Wi-Fi name &amp; password and segment colors are there.</p>' +
+-      '<details id="wnD" style="margin-top:12px"><summary>What\u2019s new in 1.5.0</summary><ul class="mut" style="margin:0;padding-left:18px">' +
++      '<details id="wnD" style="margin-top:12px"><summary>What\u2019s new in 1.5.1</summary><ul class="mut" style="margin:0;padding-left:18px">' +
++      '<li><b>Settings that stick</b> (Remote firmware): the cluster stores only the settings you changed, so a save no longer fails when its storage fills up. If a save still can\u2019t be stored, Save to cluster says so instead of \u201cSaved\u201d.</li>' +
++      '<li><b>Storage readout</b>: the Firmware card shows how full the cluster\u2019s settings storage is and whether the last save was stored.</li></ul>' +
++      '<p class="mut" style="margin:8px 0 4px">New in 1.5.0</p><ul class="mut" style="margin:0;padding-left:18px">' +
+       '<li><b>Check engine light</b> (Remote firmware): the cluster reads the ECU\u2019s check engine wire once the engine has run for a start delay, shows Off, On or Flashing on its own card, keeps a log of changes, and can light the PHL logo as a check engine light.</li>' +
+       '<li><b>Fast log</b> for tuning: about 100 readings a second of rpm, speed, boost and AFR, with pulls, marks and an AFR map.</li>' +
+       '<li><b>On a laptop</b>: cards grouped by what they\u2019re for, with links at the top, and a live chart while recording.</li>' +
+@@ -733,7 +737,7 @@ function DR(env) {
+   function fastMeta(kind) {
+     var u = U(), pin = function (x) { return x === 1 ? 'ADC Exp. pin 2 (OUT+)' : x === 2 ? 'ADC Exp. pin 4 (OUT-)' : 'off'; };
+     var m = [['kind', kind === 'last' ? 'the last ' + (FL.cap ? Math.round(FL.cap / 100) : 30) + ' seconds before saving' : 'whole drive'],
+-      ['firmware', (FW && FW.version) || 'unknown'], ['remote', 'Digifiz Remote 1.5.0'],
++      ['firmware', (FW && FW.version) || 'unknown'], ['remote', 'Digifiz Remote 1.5.1'],
+       ['units', (u.mi ? 'mph, psi' : 'km/h, bar') + ', ' + (u.f ? 'F' : 'C') + '; AFR is gasoline AFR, lambda = AFR / 14.7'],
+       ['boost input', pin(val('bIn'))], ['wideband input', pin(val('wIn'))]];
+     if (val('bIn') > 0) m.push(['boost calibration', val('bLo') + ' mV = ' + (key('bPlo') ? val('bPlo') / 10 : 0) + ' psi, ' + val('bHi') + ' mV = ' + (val('bFs') / 10) + ' psi; overboost warning ' + (val('bWarn') ? (val('bWarn') / 10) + ' psi' : 'off')]);
+@@ -2136,6 +2140,16 @@ function DR(env) {
+     if (!FW) return;
+     $('#fwVer').textContent = FW.version || (FW.remote ? '—' : 'Original');
+     $('#fwSub').textContent = (FW.remote ? 'Digifiz Remote firmware' : 'Original firmware') + (FW.display ? ' · ' + DNAME(FW.display) : '') + (FW.layout ? ' · ' + FW.layout + ' MB layout' + (FW.guess ? ' (likely)' : '') : '');
++    // Firmware 1.5.1 reports how full its settings storage (NVS) is and whether the last save stuck
++    var n = FW.nvs, r = $('#fwNvsR');
++    if (!r) return;
++    r.style.display = n && n.ok ? '' : 'none';
++    if (!n || !n.ok) return;
++    var room = n.used + n.avail, pct = room > 0 ? Math.min(100, Math.round(n.used * 100 / room)) : 0;
++    $('#fwNvs').textContent = pct + '% full';
++    $('#fwNvs').className = 'v' + (n.save === 'failed' || pct >= 95 ? ' bad' : '');
++    $('#fwNvsSub').textContent = (n.save === 'stored' ? 'Last save stored' : n.save === 'failed' ? 'Last save couldn\u2019t be stored' : 'No save since the cluster started') +
++      ' · ' + n.changed + ' setting' + (n.changed === 1 ? '' : 's') + ' changed from default';
+   }
+   function fwLoad() {
+     return env.fwInfo().then(function (j) { FW = j; }, function () { FW = { version: '', layout: 0, remote: false }; }).then(fwShow);
+@@ -2432,7 +2446,8 @@ function DR(env) {
+     },
+     cmdQ: function (b) { cmd(b.dataset.c); },
+     cmd: function () { var v = $('#cmd').value.trim(); if (v) cmd(v).then(function () { $('#cmd').value = ''; }); },
+-    save: function () { cmd('230 0').then(function (r) { if (/SAVE/.test(r)) { setDirty(false); toast('Saved to cluster'); } else toast('Save not confirmed', true); }); },
++    // Firmware 1.4.1 and 1.5.1 reply after the write, and say when the cluster couldn't store it.
++    save: function () { cmd('230 0').then(function (r) { if (/STORE_FAILED/.test(r)) toast('The cluster couldn\u2019t store your settings. They stay until the key goes off.', true); else if (/SAVE/.test(r)) { setDirty(false); toast('Saved to cluster'); } else toast('Save not confirmed', true); if (FW && FW.nvs) fwLoad(); }); },
+     portal: function () { if (!dirty || confirm('You have unsaved changes. Leave anyway?')) env.portal(); }
+   };
+   d.body.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) A[b.dataset.a](b); });
+diff --git a/Remote/src/mock.js b/Remote/src/mock.js
+index 32ff9ff..98e0464 100644
+--- a/Remote/src/mock.js
++++ b/Remote/src/mock.js
+@@ -226,7 +226,7 @@ function mockDevice(paramsJson) {
+     if (n === 254) { st.m = v; return 'PARAMETER_SET_MINUTE\n'; }
+     if (n === 253) { st.daily[0] = 0; return 'PARAMETER_RESET_DAILY_MILEAGE\n'; }
+     if (n === 252) return 'PARAMETER_RESET_DIGIFIZ\n';
+-    if (n === 230) return 'PARAMETER_SAVE_PARAMS\n';
++    if (n === 230) { st.lastSave = st.storeFull ? 'failed' : 'stored'; return st.storeFull ? 'PARAMETER_STORE_FAILED\n' : 'PARAMETER_SAVE_PARAMS\n'; }
+     var mi = pv('Miles option') === 1, j = function (x) { return x + (Math.random() - 0.5) * x * 0.02; };
+     if (st.drive && (n === 245 || n === 246)) { var dv = driveNow(); return n === 245 ? 'PARAMETER_GET_RPM\n' + f3(dv.rpm) : 'PARAMETER_GET_SPEED\n' + f3(dv.spd); }
+     if (n === 246) return 'PARAMETER_GET_SPEED\n' + f3(0);
+@@ -294,6 +294,8 @@ function mockDevice(paramsJson) {
+   };
+ }
+ function mockEnv(dev, onPortal) {
++  // Settings storage readout (firmware 1.5.1): a cluster with plenty of room, or a full one with storeFull
++  function mockNvs(s) { return { ok: true, used: s.storeFull ? 378 : 214, free: s.storeFull ? 126 : 290, avail: s.storeFull ? 0 : 164, total: 504, store_bytes: 208, changed: 12, save: s.lastSave || 'none' }; }
+   function later(f) { return new Promise(function (res, rej) { setTimeout(function () { try { res(f()); } catch (e) { rej(e); } }, 60 + Math.random() * 90); }); }
+   return {
+     connect: function (onState) { return later(function () { onState(true); }); },
+@@ -304,7 +306,7 @@ function mockEnv(dev, onPortal) {
+     setParam: function (n, v) { return later(function () { if (!dev.setParam(n, v)) throw new Error('404'); return 'ok'; }); },
+     portal: function () { if (onPortal) onPortal(); },
+     setColorScheme: function (row) { return later(function () { (dev.state.scheme = dev.state.scheme || [])[row.i] = row; dev.state.log.push('scheme ' + row.i + ' ' + row.end_segment); return 'ok'; }); },
+-    fwInfo: function () { return later(function () { return { version: 'remote-1.0', layout: 4, remote: true }; }); },
++    fwInfo: function () { return later(function () { return { version: 'remote-1.0', layout: 4, remote: true, nvs: mockNvs(st) }; }); },
+     fwUpload: function (f, onProgress) {
+       return new Promise(function (res) {
+         var p = 0, t = setInterval(function () { p += 10; onProgress(Math.min(p, 100)); if (p >= 100) { clearInterval(t); res('Firmware update complete, rebooting now!'); } }, 200);
+diff --git a/Remote/src/real.js b/Remote/src/real.js
+index eada48b..e6106c5 100644
+--- a/Remote/src/real.js
++++ b/Remote/src/real.js
+@@ -43,7 +43,7 @@ function realEnv(opt) {
+     fwInfo: function () {
+       return fetch('/api/version', { cache: 'no-store' }).then(ok).then(function (r) { return r.json(); })
+         // Remote builds before 1.2.3 don't report a display; they were only ever built for the Digifiz Next
+-        .then(function (j) { return { version: j.version, layout: j.layout_mb, remote: true, display: String(j.display || 'NEXT').toUpperCase() }; })
++        .then(function (j) { return { version: j.version, layout: j.layout_mb, remote: true, display: String(j.display || 'NEXT').toUpperCase(), nvs: j.nvs || null }; })
+         .catch(function () {
+           var st = window.__drStock;
+           // Original firmware: only the ReFIZ build has this read-only diagnostics page
+diff --git a/Remote/test/run36.py b/Remote/test/run36.py
+new file mode 100644
+index 0000000..83c2c51
+--- /dev/null
++++ b/Remote/test/run36.py
+@@ -0,0 +1,44 @@
++# 1.5.1: Save to cluster says so when the cluster couldn't store the settings and keeps "Unsaved changes";
++# the Firmware card shows the settings storage readout, and hides it for firmware that doesn't report it.
++import json, urllib.request, urllib.parse
++from playwright.sync_api import sync_playwright
++BM=open('build/bookmarklet.txt').read(); B='http://127.0.0.1:8765'
++def setst(d): urllib.request.urlopen(B+'/__st?set='+urllib.parse.quote(json.dumps(d))).read()
++def setfw(q): urllib.request.urlopen(B+'/__fw?'+q).read()
++errs=[]; bad=[]
++setfw('mode=remote&nvs=1')
++CHG = """(()=>{const d=document.getElementById('allD'); if(!d.open){d.open=true; d.dispatchEvent(new Event('toggle'));} })()"""
++with sync_playwright() as pw:
++    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
++    pg=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2); pg.on('pageerror',lambda e:errs.append(str(e)))
++    pg.goto(B+'/'); pg.evaluate('u=>{location.href=u}',BM); pg.wait_for_selector('#conn.on'); pg.wait_for_timeout(900)
++    def change():
++        pg.evaluate(CHG); pg.wait_for_timeout(400)
++        pg.evaluate("document.querySelector('#plist input[type=checkbox][data-pi]').click()"); pg.wait_for_timeout(1000)
++    def save():
++        pg.evaluate("document.querySelector('[data-a=save]').click()"); pg.wait_for_timeout(900)
++        return pg.inner_text('#toast'), pg.inner_text('#saveTx'), pg.inner_text('#fwNvs'), pg.inner_text('#fwNvsSub')
++    print('readout at start:', pg.inner_text('#fwNvs'), '|', pg.inner_text('#fwNvsSub'))
++    if pg.inner_text('#fwNvs') != '57% full' or 'No save since' not in pg.inner_text('#fwNvsSub'): bad.append('start readout')
++    change(); r=save(); print('normal save:', r)
++    if r[0]!='Saved to cluster' or r[1]!='All changes saved' or 'Last save stored' not in r[3]: bad.append('normal save')
++    setst({'storeFull': True}); change(); r=save(); print('storage full:', r)
++    if 'couldn\u2019t store' not in r[0] or r[1]!='Unsaved changes' or r[2]!='100% full' or 'couldn\u2019t be stored' not in r[3]: bad.append('full save')
++    if 'bad' not in pg.get_attribute('#fwNvs','class'): bad.append('full not red')
++    pg.evaluate("document.getElementById('fwNvsR').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300)
++    pg.screenshot(path='test/shots/36_store_failed.png')
++    setst({'storeFull': False}); r=save(); print('after space freed:', r)
++    if r[0]!='Saved to cluster' or r[1]!='All changes saved' or 'bad' in pg.get_attribute('#fwNvs','class'): bad.append('retry save')
++    b.close()
++    # firmware that doesn't report storage: the row stays hidden
++    setfw('nvs=0')
++    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
++    pg=b.new_page(viewport={'width':390,'height':844}); pg.on('pageerror',lambda e:errs.append(str(e)))
++    pg.goto(B+'/'); pg.evaluate('u=>{location.href=u}',BM); pg.wait_for_selector('#conn.on'); pg.wait_for_timeout(900)
++    vis = pg.evaluate("getComputedStyle(document.getElementById('fwNvsR')).display")
++    print('older firmware, row display:', vis)
++    if vis != 'none': bad.append('row shown without readout')
++    b.close(); setfw('nvs=1&mode=stock')
++print('problems', bad)
++if bad: errs.append('checks failed: '+', '.join(bad))
++print('errors',errs)
+diff --git a/Remote/test/run_all.sh b/Remote/test/run_all.sh
+index 4778265..55cabba 100755
+--- a/Remote/test/run_all.sh
++++ b/Remote/test/run_all.sh
+@@ -5,7 +5,7 @@
+ cd "$(dirname "$0")/.." || exit 1
+ [ -f build/bookmarklet.txt ] || node build.js
+ fail=0
+-for t in run run6 run7 run8 run9 run10 run11 run13 run14 run15 run17 run18 run19 run20 run21 run22 run22b run23 run24 run25 run26 run27 run28 run29 run30 run32 run33 run34 run35 site3; do
++for t in run run6 run7 run8 run9 run10 run11 run13 run14 run15 run17 run18 run19 run20 run21 run22 run22b run23 run24 run25 run26 run27 run28 run29 run30 run32 run33 run34 run35 run36 site3; do
+   pkill -f "node test/server.js" 2>/dev/null; sleep 0.5
+   (node test/server.js > test/server.log 2>&1 &); sleep 1.2
+   out=$(timeout 400 python3 test/$t.py 2>&1); rc=$?
+diff --git a/Remote/test/server.js b/Remote/test/server.js
+index 9bee9e9..04b3e62 100644
+--- a/Remote/test/server.js
++++ b/Remote/test/server.js
+@@ -17,7 +17,7 @@ function paramsFor() { const j = dev.params(); if (FWS.mode === 'stock') j.param
+ const srv = http.createServer((req, res) => {
+   const u = new URL(req.url, 'http://x');
+   if (u.pathname === '/__st') { const q = JSON.parse(u.searchParams.get('set') || '{}'); Object.assign(dev.state, q); res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ inp: dev.state.inp, lamp: dev.state.lamp, flt: dev.state.flt })); }
+-  if (u.pathname === '/__fw') { if (u.searchParams.get('mode')) FWS.mode = u.searchParams.get('mode'); if (u.searchParams.get('layout')) FWS.layout = +u.searchParams.get('layout'); if (u.searchParams.get('about')) FWS.about = u.searchParams.get('about'); if (u.searchParams.get('drop')) FWS.dropNext = true; if (u.searchParams.get('display')) FWS.display = u.searchParams.get('display'); if (u.searchParams.get('apiDisplay')) FWS.apiDisplay = u.searchParams.get('apiDisplay') === '1'; res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(FWS)); }
++  if (u.pathname === '/__fw') { if (u.searchParams.get('mode')) FWS.mode = u.searchParams.get('mode'); if (u.searchParams.get('layout')) FWS.layout = +u.searchParams.get('layout'); if (u.searchParams.get('about')) FWS.about = u.searchParams.get('about'); if (u.searchParams.get('drop')) FWS.dropNext = true; if (u.searchParams.get('display')) FWS.display = u.searchParams.get('display'); if (u.searchParams.get('apiDisplay')) FWS.apiDisplay = u.searchParams.get('apiDisplay') === '1'; if (u.searchParams.get('nvs')) FWS.noNvs = u.searchParams.get('nvs') === '0'; res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(FWS)); }
+   if (Date.now() < FWS.downUntil && !u.pathname.startsWith('/__')) { res.writeHead(503); return res.end(); }
+   let page = FWS.layout === 8 ? portal.replace('4 MB legacy firmware', '8 MB firmware') : portal;
+   if (FWS.about === 'old') page = portal.replace('<strong>4 MB legacy firmware / partition layout</strong> &mdash; v2.1.0', 'OTA 2.0 Mb version v1.0.24');
+@@ -26,7 +26,7 @@ const srv = http.createServer((req, res) => {
+     return res.end(FWS.mode === 'remote' ? fs.readFileSync(path.join(__dirname, '../build/native/remote.html')) : page);
+   }
+   if (u.pathname === '/classic' && FWS.mode === 'remote') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(page); }
+-  if (u.pathname === '/api/version' && FWS.mode === 'remote') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ project: 'Digifiz', version: 'remote-1.0', date: 'Dec 23 2026', layout_mb: FWS.layout, flash_mb: FWS.layout, slot: 'ota_0', edition: 'remote', trial: false, ...(FWS.apiDisplay === false ? {} : { display: (FWS.display || 'NEXT').toLowerCase() }) })); }
++  if (u.pathname === '/api/version' && FWS.mode === 'remote') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ project: 'Digifiz', version: 'remote-1.0', date: 'Dec 23 2026', layout_mb: FWS.layout, flash_mb: FWS.layout, slot: 'ota_0', edition: 'remote', trial: false, ...(FWS.apiDisplay === false ? {} : { display: (FWS.display || 'NEXT').toLowerCase() }), ...(FWS.noNvs ? {} : { nvs: { ok: true, used: dev.state.storeFull ? 378 : 214, free: dev.state.storeFull ? 126 : 290, avail: dev.state.storeFull ? 0 : 164, total: 504, store_bytes: 208, changed: 12, save: dev.state.lastSave || 'none' } }) })); }
+   if (u.pathname === '/refiz_diagnostic' && req.method === 'GET') { const on = FWS.mode !== 'remote' && FWS.display === 'REFIZ'; if (FWS.display === 'ERR') { res.writeHead(500); return res.end(); } res.writeHead(on ? 200 : 404, { 'Content-Type': 'application/json' }); return res.end(on ? '{"enabled":false,"bit_count":520}' : ''); }
+   if (u.pathname === '/oscilloscope_dump') { res.writeHead(FWS.layout === 8 ? (req.method === 'GET' ? 200 : 405) : 404); return res.end(); }
+   if (u.pathname === '/update' && req.method === 'POST') {
