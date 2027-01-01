@@ -7,6 +7,7 @@ The files are the same ones published in the [GitHub releases](https://github.co
 | Folder | Version | Layouts | Source tags |
 | --- | --- | --- | --- |
 | [1.5.0/](1.5.0/) | 1.5.0 (built December 30, 2026) | 4 MB and 8 MB, from one source, plus stock images to go back | `remote-v1.5.0` |
+| [1.4.1/](1.4.1/) | 1.4.1 (built December 31, 2026): 1.4.0 with settings that stick | 4 MB only, plus the stock image to go back | None: the source is the two patches in the folder |
 | [1.4.0/](1.4.0/) | 1.4.0 (rebuilt December 24, 2026) | 4 MB and 8 MB, plus stock images to go back | `remote-v1.4.0`, `remote-v1.4.0-8mb` |
 | [1.2.9/](1.2.9/) | 1.2.9 | 4 MB and 8 MB | `remote-v1.2.9`, `remote-v1.2.9-8mb` |
 | [1.0/](1.0/) | 1.0 | 4 MB | `remote-v1.0` |
