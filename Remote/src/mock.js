@@ -226,7 +226,7 @@ function mockDevice(paramsJson) {
     if (n === 254) { st.m = v; return 'PARAMETER_SET_MINUTE\n'; }
     if (n === 253) { st.daily[0] = 0; return 'PARAMETER_RESET_DAILY_MILEAGE\n'; }
     if (n === 252) return 'PARAMETER_RESET_DIGIFIZ\n';
-    if (n === 230) return 'PARAMETER_SAVE_PARAMS\n';
+    if (n === 230) { st.lastSave = st.storeFull ? 'failed' : 'stored'; return st.storeFull ? 'PARAMETER_STORE_FAILED\n' : 'PARAMETER_SAVE_PARAMS\n'; }
     var mi = pv('Miles option') === 1, j = function (x) { return x + (Math.random() - 0.5) * x * 0.02; };
     if (st.drive && (n === 245 || n === 246)) { var dv = driveNow(); return n === 245 ? 'PARAMETER_GET_RPM\n' + f3(dv.rpm) : 'PARAMETER_GET_SPEED\n' + f3(dv.spd); }
     if (n === 246) return 'PARAMETER_GET_SPEED\n' + f3(0);
@@ -294,6 +294,8 @@ function mockDevice(paramsJson) {
   };
 }
 function mockEnv(dev, onPortal) {
+  // Settings storage readout (firmware 1.5.1): a cluster with plenty of room, or a full one with storeFull
+  function mockNvs(s) { return { ok: true, used: s.storeFull ? 378 : 214, free: s.storeFull ? 126 : 290, avail: s.storeFull ? 0 : 164, total: 504, store_bytes: 208, changed: 12, save: s.lastSave || 'none' }; }
   function later(f) { return new Promise(function (res, rej) { setTimeout(function () { try { res(f()); } catch (e) { rej(e); } }, 60 + Math.random() * 90); }); }
   return {
     connect: function (onState) { return later(function () { onState(true); }); },
@@ -304,7 +306,7 @@ function mockEnv(dev, onPortal) {
     setParam: function (n, v) { return later(function () { if (!dev.setParam(n, v)) throw new Error('404'); return 'ok'; }); },
     portal: function () { if (onPortal) onPortal(); },
     setColorScheme: function (row) { return later(function () { (dev.state.scheme = dev.state.scheme || [])[row.i] = row; dev.state.log.push('scheme ' + row.i + ' ' + row.end_segment); return 'ok'; }); },
-    fwInfo: function () { return later(function () { return { version: 'remote-1.0', layout: 4, remote: true }; }); },
+    fwInfo: function () { return later(function () { return { version: 'remote-1.0', layout: 4, remote: true, nvs: mockNvs(st) }; }); },
     fwUpload: function (f, onProgress) {
       return new Promise(function (res) {
         var p = 0, t = setInterval(function () { p += 10; onProgress(Math.min(p, 100)); if (p >= 100) { clearInterval(t); res('Firmware update complete, rebooting now!'); } }, 200);

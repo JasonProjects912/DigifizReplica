@@ -115,7 +115,7 @@ function DR(env) {
     '#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-20px);opacity:0;z-index:9;background:#fff;color:#111;font-weight:600;padding:10px 16px;border-radius:12px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}' +
     '#toast.on{opacity:1;transform:translateX(-50%)}#toast.err{background:var(--bad);color:#fff}' +
     '.warn{color:var(--acc)}' +
-    '.cell{border-top:1px solid var(--line);padding:9px 0}.cell b{font-weight:600}.cell small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.cell .fx{color:var(--bad)}.cell .on{color:var(--acc)}.nt{color:var(--tx)}';
+    '.cell{border-top:1px solid var(--line);padding:9px 0}.cell b{font-weight:600}.cell small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.cell .fx{color:var(--bad)}.cell .on{color:var(--acc)}.nt{color:var(--tx)}.v.bad{color:var(--bad)}';
 
   var H =
     '<header><h1>Digifiz <b>Remote</b></h1><div id="conn"><i></i><span>Connecting…</span></div></header>' +
@@ -308,6 +308,7 @@ function DR(env) {
       '<div class="g2" style="margin-top:10px"><button class="p" data-a="rsGo" id="rsGo">Restore</button><button data-a="rsNo">Cancel</button></div></div>' +
       '<p class="mut">Segment colors set in the original portal aren’t included.</p>') +
     c('Firmware', '<div class="row"><span>Installed<small id="fwSub">Checking…</small></span><span class="v" id="fwVer">—</span></div>' +
+      '<div class="row" id="fwNvsR" style="display:none"><span>Settings storage<small id="fwNvsSub"></small></span><span class="v" id="fwNvs" style="font-size:22px;white-space:nowrap">—</span></div>' +
       '<label class="btn" for="fwFile" style="margin-top:8px">Choose firmware file</label><input type="file" id="fwFile" class="fh" accept=".bin,application/octet-stream">' +
       '<div id="fwBox" style="display:none"><div class="res" id="fwInfo"></div><div class="prog" id="fwProg" style="display:none"><i id="fwBar"></i></div>' +
       '<div class="fws"><span>1</span><div><b>Save a backup</b><small id="fwBkTx">Settings and odometer, saved to Files</small></div><button data-a="fwBk" id="fwBk">Save backup</button></div>' +
@@ -319,7 +320,10 @@ function DR(env) {
       '<div class="g3" style="margin-top:8px"><button data-a="cmdQ" data-c="about 0">About</button><button data-a="cmdQ" data-c="ntc_r 0">Sensor ohms</button><button data-a="cmdQ" data-c="adc 0">Raw inputs</button></div>' +
       '<div id="log"></div><p class="mut">Commands go straight to the cluster, the same as on the original page. Some change settings or reset counters; the three buttons above only read. A command needs a value after it, such as <b>ntc_r 0</b>.</p></details></section>' +
     c('More', '<button data-a="portal">Open the original page</button><p class="mut">Wi-Fi name &amp; password and segment colors are there.</p>' +
-      '<details id="wnD" style="margin-top:12px"><summary>What\u2019s new in 1.5.0</summary><ul class="mut" style="margin:0;padding-left:18px">' +
+      '<details id="wnD" style="margin-top:12px"><summary>What\u2019s new in 1.5.1</summary><ul class="mut" style="margin:0;padding-left:18px">' +
+      '<li><b>Settings that stick</b> (Remote firmware): the cluster stores only the settings you changed, so a save no longer fails when its storage fills up. If a save still can\u2019t be stored, Save to cluster says so instead of \u201cSaved\u201d.</li>' +
+      '<li><b>Storage readout</b>: the Firmware card shows how full the cluster\u2019s settings storage is and whether the last save was stored.</li></ul>' +
+      '<p class="mut" style="margin:8px 0 4px">New in 1.5.0</p><ul class="mut" style="margin:0;padding-left:18px">' +
       '<li><b>Check engine light</b> (Remote firmware): the cluster reads the ECU\u2019s check engine wire once the engine has run for a start delay, shows Off, On or Flashing on its own card, keeps a log of changes, and can light the PHL logo as a check engine light.</li>' +
       '<li><b>Fast log</b> for tuning: about 100 readings a second of rpm, speed, boost and AFR, with pulls, marks and an AFR map.</li>' +
       '<li><b>On a laptop</b>: cards grouped by what they\u2019re for, with links at the top, and a live chart while recording.</li>' +
@@ -733,7 +737,7 @@ function DR(env) {
   function fastMeta(kind) {
     var u = U(), pin = function (x) { return x === 1 ? 'ADC Exp. pin 2 (OUT+)' : x === 2 ? 'ADC Exp. pin 4 (OUT-)' : 'off'; };
     var m = [['kind', kind === 'last' ? 'the last ' + (FL.cap ? Math.round(FL.cap / 100) : 30) + ' seconds before saving' : 'whole drive'],
-      ['firmware', (FW && FW.version) || 'unknown'], ['remote', 'Digifiz Remote 1.5.0'],
+      ['firmware', (FW && FW.version) || 'unknown'], ['remote', 'Digifiz Remote 1.5.1'],
       ['units', (u.mi ? 'mph, psi' : 'km/h, bar') + ', ' + (u.f ? 'F' : 'C') + '; AFR is gasoline AFR, lambda = AFR / 14.7'],
       ['boost input', pin(val('bIn'))], ['wideband input', pin(val('wIn'))]];
     if (val('bIn') > 0) m.push(['boost calibration', val('bLo') + ' mV = ' + (key('bPlo') ? val('bPlo') / 10 : 0) + ' psi, ' + val('bHi') + ' mV = ' + (val('bFs') / 10) + ' psi; overboost warning ' + (val('bWarn') ? (val('bWarn') / 10) + ' psi' : 'off')]);
@@ -2136,6 +2140,16 @@ function DR(env) {
     if (!FW) return;
     $('#fwVer').textContent = FW.version || (FW.remote ? '—' : 'Original');
     $('#fwSub').textContent = (FW.remote ? 'Digifiz Remote firmware' : 'Original firmware') + (FW.display ? ' · ' + DNAME(FW.display) : '') + (FW.layout ? ' · ' + FW.layout + ' MB layout' + (FW.guess ? ' (likely)' : '') : '');
+    // Firmware 1.5.1 reports how full its settings storage (NVS) is and whether the last save stuck
+    var n = FW.nvs, r = $('#fwNvsR');
+    if (!r) return;
+    r.style.display = n && n.ok ? '' : 'none';
+    if (!n || !n.ok) return;
+    var room = n.used + n.avail, pct = room > 0 ? Math.min(100, Math.round(n.used * 100 / room)) : 0;
+    $('#fwNvs').textContent = pct + '% full';
+    $('#fwNvs').className = 'v' + (n.save === 'failed' || pct >= 95 ? ' bad' : '');
+    $('#fwNvsSub').textContent = (n.save === 'stored' ? 'Last save stored' : n.save === 'failed' ? 'Last save couldn\u2019t be stored' : 'No save since the cluster started') +
+      ' · ' + n.changed + ' setting' + (n.changed === 1 ? '' : 's') + ' changed from default';
   }
   function fwLoad() {
     return env.fwInfo().then(function (j) { FW = j; }, function () { FW = { version: '', layout: 0, remote: false }; }).then(fwShow);
@@ -2432,7 +2446,8 @@ function DR(env) {
     },
     cmdQ: function (b) { cmd(b.dataset.c); },
     cmd: function () { var v = $('#cmd').value.trim(); if (v) cmd(v).then(function () { $('#cmd').value = ''; }); },
-    save: function () { cmd('230 0').then(function (r) { if (/SAVE/.test(r)) { setDirty(false); toast('Saved to cluster'); } else toast('Save not confirmed', true); }); },
+    // Firmware 1.4.1 and 1.5.1 reply after the write, and say when the cluster couldn't store it.
+    save: function () { cmd('230 0').then(function (r) { if (/STORE_FAILED/.test(r)) toast('The cluster couldn\u2019t store your settings. They stay until the key goes off.', true); else if (/SAVE/.test(r)) { setDirty(false); toast('Saved to cluster'); } else toast('Save not confirmed', true); if (FW && FW.nvs) fwLoad(); }); },
     portal: function () { if (!dirty || confirm('You have unsaved changes. Leave anyway?')) env.portal(); }
   };
   d.body.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) A[b.dataset.a](b); });

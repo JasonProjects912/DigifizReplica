@@ -544,19 +544,29 @@ static int running_flash_code(void)
     return -1;
 }
 
-// Firmware version and layout, for Digifiz Remote's firmware card
+// Firmware version and layout, for Digifiz Remote's firmware card. Since 1.5.1 also the settings
+// storage (NVS) use: entries of 32 bytes, used, free, available for data (free less the page NVS
+// keeps for itself) and total, the size a settings save writes,
+// how many settings differ from their defaults, and the last save's result since start.
 static esp_err_t api_version_handler(httpd_req_t *req)
 {
     const esp_app_desc_t *d = esp_app_get_description();
     const esp_partition_t *run = esp_ota_get_running_partition();
-    char out[448];
+    nvs_stats_t ns = {0};
+    bool have_ns = nvs_get_stats(NULL, &ns) == ESP_OK;
+    int ls = params_last_save();
+    char out[640];
     snprintf(out, sizeof(out),
              "{\"project\":\"%s\",\"version\":\"%s\",\"date\":\"%s\",\"time\":\"%s\",\"idf\":\"%s\","
-             "\"layout_mb\":%d,\"flash_mb\":%d,\"slot\":\"%s\",\"edition\":\"remote\",\"build\":\"%s\",\"display\":\"%s\",\"trial\":%s}",
+             "\"layout_mb\":%d,\"flash_mb\":%d,\"slot\":\"%s\",\"edition\":\"remote\",\"build\":\"%s\",\"display\":\"%s\",\"trial\":%s,"
+             "\"nvs\":{\"ok\":%s,\"used\":%u,\"free\":%u,\"avail\":%u,\"total\":%u,\"store_bytes\":%u,\"changed\":%d,\"save\":\"%s\"}}",
              d->project_name, d->version, d->date, d->time, d->idf_ver,
              table_layout_mb(), flash_mb_from_code(running_flash_code()),
              run ? run->label : "", dfz_layout_tag, dfz_display_tag + sizeof("DFZ-DISPLAY-") - 1,
-             ota_guard_on_trial() ? "true" : "false");
+             ota_guard_on_trial() ? "true" : "false",
+             have_ns ? "true" : "false", (unsigned)ns.used_entries, (unsigned)ns.free_entries, (unsigned)ns.available_entries, (unsigned)ns.total_entries,
+             (unsigned)params_store_bytes(), params_changed(),
+             ls == 1 ? "stored" : ls == 2 ? "failed" : "none");
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
     return httpd_resp_sendstr(req, out);
