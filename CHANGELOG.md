@@ -100,7 +100,7 @@ The Digifiz has no check engine light of its own. The cluster has always had a c
 
 ## 1.4.1
 
-Released December 31, 2026, for the 4 MB layout only. It is 1.4.0 with one fix, for owners on 1.4.0 whose settings go back after a key cycle. It comes after 1.5.0 but is not part of it: a new install should use 1.5.0. The files are in the `1.4.1/` folder on the `remote-release-files` branch, with the source as two patches, one against 1.4.0 and one against upstream v1.0.24. Built, not yet run on a cluster.
+Released December 31, 2026, for the 4 MB layout only. It is 1.4.0 with one fix, for owners on 1.4.0 whose settings go back after a key cycle. It comes after 1.5.0 but is not part of it: a new install should use 1.5.0. The files are in the `1.4.1/` folder on the `remote-release-files` branch, with the source as two patches, one against 1.4.0 and one against upstream v1.0.24. Installed on the 4 MB cluster it was made for on December 31, 2026, where it fixed the problem: settings now stay through a key cycle.
 
 **Settings that stick**
 
