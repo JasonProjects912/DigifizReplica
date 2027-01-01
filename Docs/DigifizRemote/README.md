@@ -2,7 +2,9 @@
 
 This branch adds Digifiz Remote to the Digifiz Next firmware. Digifiz Remote is a phone control panel served by the cluster itself. The branch is built on `main` at 254e421 (December 23, 2026), so it merges without conflicts. Take all of it, or only the commits you want.
 
-**Latest (December 30, 2026):** commits 8 and 9, published as Digifiz Remote 1.5.0. Commit 8 fixes sensor faults and negative settings in the shared code, and needs nothing else. Commit 9 adds an optional check engine light (the cluster reads its existing check-engine input once the engine has run, with a log of changes) and the Remote's other 1.5.0 changes; it needs commit 7. Each is easy to leave out. Details are under [What it adds](#what-it-adds) and [`/api/cel`](#apicel-commit-9). Before that, commit 7 added the fast log for tuning and a laptop layout.
+**Latest (December 31, 2026):** commit 10, published as Digifiz Remote 1.5.1, fixes settings that don't stick. It's a bug in the storage design this branch shares with your `main`: on a cluster whose 16 KB NVS partition has filled up, every settings save fails silently and the old values load at the next start, while the odometer keeps saving. The storage part applies to your `main` on its own. Details under [Settings that stick](#what-it-adds).
+
+**Before that (December 30, 2026):** commits 8 and 9, published as Digifiz Remote 1.5.0. Commit 8 fixes sensor faults and negative settings in the shared code, and needs nothing else. Commit 9 adds an optional check engine light (the cluster reads its existing check-engine input once the engine has run, with a log of changes) and the Remote's other 1.5.0 changes; it needs commit 7. Each is easy to leave out. Details are under [What it adds](#what-it-adds) and [`/api/cel`](#apicel-commit-9). Before that, commit 7 added the fast log for tuning and a laptop layout.
 
 Digifiz Remote was written for a Digifiz Next MK3 (4 MB layout) by an owner, Jason (GitHub: JasonProjects912), and it has been running on that cluster since December 2026. Owners can also run it as a bookmark in Safari or Chrome on stock firmware.
 
@@ -18,10 +20,31 @@ Digifiz Remote was written for a Digifiz Next MK3 (4 MB layout) by an owner, Jas
 | 7 | Optional fast log for tuning, and a laptop layout for the Remote | Needs 2, and in the 4 MB layout also 4: with Bluetooth on the 4 MB build was already within 4.3 KB of full, and this adds about 13 KB. Drop it to leave the fast log out |
 | 8 | Fix sensor faults and negative settings | Yes. Shared code (Next and ReFIZ); no new settings |
 | 9 | Optional check engine light, and Remote 1.5.0 additions | Needs 7 (and 4 in the 4 MB layout). Adds about 7.6 KB. Drop it to leave the check engine light and the Remote's 1.5.0 changes out |
+| 10 | Fix settings that don't stick: store only changed settings, keep the defaults in RAM, check every save, and report storage use | The storage fix (`params.c`, `params.h`, `xparam.c`, `xparam.h`, and the Save reply in `protocol.c`) applies to your `main` as it is: those files are unchanged by commits 1 to 9. The `/api/version` readout needs 2; the Remote changes need 9. Adds about 1.8 KB |
 
 Every commit has been built. What was built and tested is under "What's been tested", below.
 
 ## What it adds
+
+**Settings that stick (commit 10)**
+
+The problem, in your `main` as much as in this branch:
+
+- The NVS partition is 16 KB in both layouts: 4 pages of 126 entries of 32 bytes, of which NVS keeps one page free, so 378 entries hold data. It also holds the PHY calibration data (about 1.9 KB, `CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=y`), the Wi-Fi driver's configuration (`nvs.net80211`, more once a home network has been joined), the Wi-Fi page's own names and passwords (`storage`), `status`, `color_scheme` and, in this branch, small logs.
+- `initEEPROM()` writes a full xparam image of every setting as `default` at every start (`if (1)`), and `saveParameters()` writes a second one as `store`. The image is 16 bytes a setting plus a 16-byte header: 2,464 bytes for the 4 MB Next at v1.0.24 (153 settings), about 2,530 at 254e421 (157), 2,896 with this branch (180).
+- NVS writes a blob's new copy before erasing the old one, so rewriting `store` needs room for a third image. With no room, `nvs_set_blob()` returns `ESP_ERR_NVS_NOT_ENOUGH_SPACE`; its result wasn't checked, `PARAMETER_SAVE_PARAMS` had already been sent, and the old image loads at the next start. `status` is small and keeps saving, so the odometer survives, which is what owners report.
+- Which clusters hit it depends on what else their NVS holds and how fragmented it is. An owner's Digifiz Next Mk2 (4 MB) on Remote 1.4.0 had it at every key-on without ever joining a home network; the owner's own Mk3 never has. In a host simulation on ESP-IDF 5.2.1's NVS code, with a partition filled like a cluster's, saves failed from about 157 settings up, and at 153 once the Wi-Fi driver had about six more keys stored. So stock 254e421 is likely affected on some clusters too.
+
+The fix:
+
+- `store` holds only the settings that differ from their defaults, in the unchanged image format (same magic; per setting the key, the value and its CRC). `xparam_table_from_blob()` already keeps the default for a setting missing from the image, so firmware from before the fix reads the compact image correctly, and moving between versions keeps the settings.
+- `capture_defaults()` copies the compiled-in values (4 bytes a setting) before `store` loads. `load_defaults()` restores from that copy instead of the `default` key.
+- At start `default` is erased if present, and an image that isn't compact is stored again once in the compact form, which frees about 90 entries on any cluster coming from earlier firmware.
+- `saveParameters()` returns `esp_err_t`. If a write runs out of room it erases `default`, then the key's old value (the new one is in RAM), and tries again.
+- The start-up saves (no image, an unreadable image, or shrinking) now run after `status` has loaded. Before, a missing or unreadable `store` saved `status` before loading it, which could write the odometer as zero.
+- Save (`230 0`) replies after the write: `PARAMETER_SAVE_PARAMS` or `PARAMETER_STORE_FAILED`. The text command `save` says which.
+- `xparam.c` no longer prints a line at start for every setting missing from the image (normal now). `xparam.h` declares `xparam_get_key()` and `xparam_get_value_crc()`.
+- Readout: `/api/version` adds `nvs` (below), and the text command `storage` prints it. The Remote's Firmware card shows how full the storage is, the last save's result and how many settings are changed, and Save to cluster says when the cluster couldn't store a save.
 
 **On every cluster type (commit 1)**
 
@@ -92,6 +115,7 @@ The new settings are added to `params_list_refiz.h` (which the NCA also uses) th
 - **Check engine light and "Additional signals".** In `additional_signals.c`, `getAdditionalCheckEngine()` treats a *high* `checkEng` bit as check engine on, while `processCHECKEngine()` (and commit 9) treat *low* as on, which is what an ECU grounding its MIL wire gives. With an ECU on the wire and Additional signals on, MFA1 would light while the ECU's light is off. Commit 9 doesn't touch that mode; it may be worth checking which polarity is meant.
 - **Check engine log writes.** The log is written only when the light changes, so a few times a drive at most. A light that's on at every start isn't written again.
 - **Settings storage.** All new settings are added by name, near the end of the lists. No existing setting moves, and nothing resets on update. "Fahreheit option" keeps its spelling, because settings are matched by name.
+- **Storage size (commit 10).** A larger NVS partition would also fix the problem, but a partition table can't change over the air, so every cluster would need a wired flash. Commit 10 fits within the 16 KB every cluster already has. It keeps the image format, so nothing needs migrating and going back to older firmware keeps the settings. One thing to know if you take it: a setting whose default changes in a later build follows the new default unless the owner had changed it, because unchanged settings are no longer stored.
 
 ## What's been tested
 
@@ -109,6 +133,9 @@ The new settings are added to `params_list_refiz.h` (which the NCA also uses) th
 | Commit 7, real cluster | The same firmware as this branch with commit 7, installed over Wi-Fi on the Digifiz Next MK3 (4 MB layout) on December 29, 2026, with every 1.4.0 setting kept. The Remote was opened in Chrome on a laptop. Not driven yet, and boost and wideband are off on that cluster for now |
 | Commit 7 builds (ESP-IDF v5.2.1) | Next 4 MB (907,024 bytes, 138 KB free) and 8 MB, and ReFIZ, all pass the image checks |
 | Commits 8 and 9 builds (ESP-IDF v5.2.1) | Next 4 MB (914,688 bytes, 131 KB free) and 8 MB (916,720), and ReFIZ (840,544), all pass the image checks. Commit 8's files also compile on their own for the Next and the ReFIZ. A host test of `cel.c` covers the bulb check, cranking, the start delay, a light on at every start, flashing during and after the delay, clearing, and reading the log back from NVS |
+| Commit 10, host test | `params.c`, `params.h` and `xparam.c` from the commit, compiled for Linux against ESP-IDF 5.2.1's NVS code, in a 16 KB partition filled like a cluster's (PHY calibration, Wi-Fi configuration with 20 or 60 extra keys, with and without a joined home network, colour scheme, logs). From a cluster already stuck on the old code, 20 key cycles of changes and saves with 171 and with 180 settings: every save stored, every setting and the odometer came back. Reset to defaults, and the old loader reading the compact image, checked too. Under AddressSanitizer |
+| Commit 10 builds (ESP-IDF v5.2.1) | Next 4 MB (916,512 bytes, 129 KB free) and 8 MB (918,528), and ReFIZ (841,824). Remote suite passes, with `run36` for the failed save and the readout |
+| Commit 10, real cluster | The same storage fix on Remote 1.4.0 (published as 1.4.1) cured a Digifiz Next Mk2 (4 MB) whose settings went back at every key-on, December 31, 2026. This branch's commit 10 as such hasn't run on a cluster yet |
 | Commits 8 and 9, real cluster | Published as Digifiz Remote 1.5.0 and installed over Wi-Fi from the Remote on the Digifiz Next MK3 (4 MB layout) on December 30, 2026, with every setting kept. It starts and runs, and the Remote works. The check engine light hasn't been checked with the engine running yet, and boost and the wideband aren't wired yet |
 | Remote | 30 browser tests against a simulated cluster (`Remote/test`), on the same Remote source. They include `run30` and `run32` for the fast log and the laptop layout. Layout checks (`test/mobile_geom.py`) compare the phone view card by card between builds |
 
@@ -162,7 +189,7 @@ Added through `DIGIFIZ_REMOTE_PARAMS` in `remote_params.h`, except the last, whi
 | `/` | The Remote or the original page, by "Remote as home page" |
 | `/remote` | Digifiz Remote |
 | `/classic` | The original page |
-| `/api/version` | JSON: `project`, `version`, `date`, `time`, `idf`, `layout_mb` (from the partition table), `flash_mb`, `slot`, `edition`, `build` (the layout tag), `display`, `trial` (on trial under the start-up fallback) |
+| `/api/version` | JSON: `project`, `version`, `date`, `time`, `idf`, `layout_mb` (from the partition table), `flash_mb`, `slot`, `edition`, `build` (the layout tag), `display`, `trial` (on trial under the start-up fallback). Commit 10 adds `nvs`: `ok`, `used`, `free`, `avail` (free less the page NVS keeps) and `total`, all in 32-byte entries; `store_bytes` (what a save writes now); `changed` (settings that differ from their defaults); `save` (the last save since start: `none`, `stored` or `failed`) |
 | `/update` | Same upload as before, now checked first (chip, cluster type, layout, size) |
 | `/api/cel` | The check engine light and its log (commit 9), JSON, below |
 | `/api/flog?from=N&max=M` | Fast log readings (commit 7), binary, below. `from` is the sequence number to start at (4294967295 returns none, just the header); `max` is up to 400 (default 250) |
@@ -201,6 +228,8 @@ Little-endian. A 24-byte header, then `count` readings of 16 bytes each.
 | `wb_reset=0` | Clears the leanest reading and the lean warning count |
 | `beep_test=0` | Beeps for 3 s |
 | `cel_clear=0` | Clears the check engine log (commit 9). The state at that moment counts as already seen |
+| `230 0` (Save) | Commit 10: replies after the write, `PARAMETER_SAVE_PARAMS` when stored, `PARAMETER_STORE_FAILED` when not |
+| `storage` (text command) | Commit 10: NVS entries used, available and total, the settings image size, settings changed, and the last save's result. `save` now says whether it stored |
 
 ### `/api/cel` (commit 9)
 
