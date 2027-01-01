@@ -192,6 +192,7 @@ A summary of the pulls, marks and any check engine flashing is at the end. The d
 
 - **More › All settings** lists every setting the cluster has, with a search box.
 - **More › What’s new** lists what changed in this version, with a link to the full change log.
+- **Firmware › Settings storage** (*Remote firmware 1.5.1*) shows how full the cluster’s settings storage is and whether your last save was stored. If Save to cluster ever says the cluster couldn’t store your settings, they only last until the key goes off: tell whoever gave you the firmware, and send them a screenshot of this row.
 - **Open the original page**, at the very bottom, takes you back to the cluster’s standard page.
 
 ## Step 5: Install the Remote firmware (optional)

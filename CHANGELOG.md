@@ -1,6 +1,6 @@
 # Digifiz Remote change log
 
-Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. Five versions are published: 1.0, 1.2.9, 1.4.0, 1.4.1 (a fix for 1.4.0, 4 MB layout only) and 1.5.0, the latest. All were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
+Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. Six versions are published: 1.0, 1.2.9, 1.4.0, 1.4.1 (a fix for 1.4.0, 4 MB layout only), 1.5.0 and 1.5.1, the latest. All were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
 
 Settings and the odometer carry over from stock firmware. Every new input, warning and display option is off until you turn it on.
 
@@ -8,6 +8,7 @@ Settings and the odometer carry over from stock firmware. Every new input, warni
 
 | Version | Layout | Git tag | Branch | Built on | Release files |
 | --- | --- | --- | --- | --- | --- |
+| 1.5.1 | 4 MB and 8 MB | `remote-v1.5.1`, `remote-v1.5.1-8mb` (one commit) | `main` | DigifizReplica 254e421 | Yes |
 | 1.5.0 | 4 MB and 8 MB | `remote-v1.5.0`, `remote-v1.5.0-8mb` (one commit) | `main` | DigifizReplica 254e421 | Yes |
 | 1.4.1 | 4 MB | None | None (patches in its release folder) | DigifizReplica v1.0.24 | Yes |
 | 1.4.0 | 4 MB | `remote-v1.4.0` | `remote-v1.0.24` | DigifizReplica v1.0.24 | Yes |
@@ -16,9 +17,54 @@ Settings and the odometer carry over from stock firmware. Every new input, warni
 | 1.2.9 | 8 MB | `remote-v1.2.9-8mb` | `main` | DigifizReplica 254e421 | Yes |
 | 1.0 | 4 MB | `remote-v1.0` | `main` | DigifizReplica 254e421 | Yes |
 
-Each release has the OTA file (`digifiz-next-remote-<version>-<layout>.bin`), the patch against the upstream base, and `SHA256SUMS.txt`. The 1.4.0 and 1.5.0 releases also have the stock images to go back to and `blank-otadata.bin` for a wired recovery. Both 1.5.0 files come from the same commit; the 1.5.0 files were built on December 30, 2026, the 1.4.0 files on December 24, and the 1.0 and 1.2.9 files were rebuilt from their tagged source on December 26. All use ESP-IDF v5.2.1.
+Each release has the OTA file (`digifiz-next-remote-<version>-<layout>.bin`), the patch against the upstream base, and `SHA256SUMS.txt`. The 1.4.0, 1.4.1, 1.5.0 and 1.5.1 releases also have the stock images to go back to and `blank-otadata.bin` for a wired recovery. Both 1.5.1 files come from one commit, as do both 1.5.0 files; the 1.5.1 and 1.4.1 files were built on December 31, 2026, the 1.5.0 files on December 30, the 1.4.0 files on December 24, and the 1.0 and 1.2.9 files were rebuilt from their tagged source on December 26. All use ESP-IDF v5.2.1.
 
 Each entry lists everything added since the published version before it. Development builds in between weren't kept, so their changes are listed under the version that first published them.
+
+## 1.5.1
+
+Released December 31, 2026, for every Digifiz Next (Mk1, Mk2 and Mk3 boards, 4 MB and 8 MB layouts). It is 1.5.0 with the settings-storage fix first shipped in 1.4.1, a storage readout, and nothing else. The fix is the same one that cured a Mk2 cluster on 1.4.0 on December 31, 2026; 1.5.1 itself is built and tested on simulated storage and in the Remote tests, not yet on a cluster.
+
+The bug is in the storage design that every version so far shares with upstream DigifizReplica, so this entry explains it in full for anyone merging the fix. The code is its own commit on `upstream-ready` too (see the maintainer notes in `Docs/DigifizRemote/README.md` there).
+
+**The problem: settings that don't stick**
+
+- Settings live in the NVS partition, 16 KB in both layouts: 4 pages of 126 entries of 32 bytes. NVS always keeps one page free for itself, so 378 entries can hold data.
+- The same partition holds the PHY calibration data (about 1.9 KB, with `CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE`), the Wi-Fi driver's configuration (the cluster's own network, and a home network if one was joined), the odometer and trip memories (`status`), the colour scheme, the Wi-Fi page's own copy of its names and passwords, and small logs.
+- `initEEPROM()` wrote a full image of every setting as `default` at every start (the `if (1)` in the stock code), and `saveParameters()` wrote a second full image as `store`. The xparam image is 16 bytes a setting plus a 16-byte header: 2,896 bytes each in 1.5.0 (180 settings), 2,752 in 1.4.0 (171) and 2,464 in stock v1.0.24 (153).
+- NVS writes the new copy of a blob before it erases the old one, so rewriting `store` needs room for a third image. When there isn't room, `nvs_set_blob()` returns `ESP_ERR_NVS_NOT_ENOUGH_SPACE`. Nothing checked it, the reply to the Remote had already gone out, and the old image loaded at the next start. `status` is small and kept saving, which is exactly what owners saw: everything back to the old values except the odometer.
+- Whether a cluster hits it depends on what else it has stored and how broken up its free space is. Some clusters never show it; others fail from the first save. It was reported on a Mk2 cluster on 1.4.0 (colours, 12-hour clock and fuel units back to default at every key-on) that had never joined a home network. In a simulation on ESP-IDF's own NVS code with a partition filled like a cluster's, saves failed from about 157 settings up, and at 153 once the Wi-Fi driver had a handful of keys stored.
+
+**The fix**
+
+- `store` holds only the settings that differ from their defaults, in the unchanged xparam image format (same magic; per setting the key, which is the CRC of its field name, the value and its CRC). A typical cluster stores a few hundred bytes instead of 2.9 KB. Firmware from before the fix reads it the way it always has: a setting missing from the image keeps its default.
+- The defaults are taken from the compiled-in table at start, before `store` loads, and kept in RAM (4 bytes a setting). `load_defaults()` restores from them instead of reading the `default` key.
+- At start, the `default` key is erased if it's there, and an image that isn't already compact is stored again once in the compact form. On a cluster coming from any earlier version that frees about 90 entries straight away.
+- `saveParameters()` now returns `esp_err_t`. If a write still runs out of room, it erases `default`, then the old value of the key it's writing (the new value is in RAM), and tries again.
+- Any save at start (no image, an unreadable image, or shrinking an old one) happens after `status` has loaded. The stock code saved before loading `status` when `store` was missing or unreadable, which could write the odometer as zero.
+- Save (`230 0`) replies after the write: `PARAMETER_SAVE_PARAMS` when it stored, `PARAMETER_STORE_FAILED` when it didn't. The text command `save` says which.
+- xparam no longer prints a line at start for every setting missing from the image, since that's now normal.
+- `xparam.h` declares `xparam_get_key()` and `xparam_get_value_crc()`, which `params.c` uses to build the compact image.
+
+**Storage readout (new)**
+
+- `GET /api/version` adds `nvs`: `used`, `free`, `avail` (free less the page NVS keeps) and `total`, all in 32-byte entries; `store_bytes`, what a save writes now; `changed`, how many settings differ from their defaults; and `save`, the last save since start (`none`, `stored` or `failed`).
+- The text command `storage` prints the same, and `help` lists it.
+- Remote: the Firmware card has a **Settings storage** row: how full it is (used over used plus available), whether the last save was stored, and how many settings are changed. It turns red when a save failed or the storage is 95% full or more, and stays hidden for firmware that doesn't report it.
+- Remote: if the cluster answers `PARAMETER_STORE_FAILED`, Save to cluster says "The cluster couldn't store your settings. They stay until the key goes off." and keeps Unsaved changes. This works with 1.4.1 too.
+
+**Compatibility**
+
+- Settings that were stored, the odometer and the colours carry over from every earlier version. Settings that never stored, because of this bug, need setting once more.
+- Going back to an earlier version keeps the settings, which it reads from the compact image. That version then writes its full copies again, with the old problem.
+- No new settings, and `remote_status` stays v8.
+
+**Tested**
+
+- Host test: `params.c`, `params.h` and `xparam.c` from this commit, compiled for Linux against ESP-IDF 5.2.1's NVS code in a 16 KB partition filled like a cluster's (PHY calibration, the Wi-Fi configuration with 20 or 60 extra keys, with and without a joined home network, colour scheme, logs). Starting from a cluster already stuck on the old code, then 20 key cycles of setting changes and saves, with 171 and with 180 settings: every save stored, and every setting and the odometer came back. Reset to defaults, and the old loader reading the compact image, checked too. Run under AddressSanitizer.
+- Remote: the regression suite, plus `run36` for the failed save, the readout, and firmware without the readout.
+- Images: both layouts valid, with the layout and display tags and the 1.5.1 Remote built in. 4 MB 916,512 bytes in its 1 MB slot; 8 MB 918,528 bytes. ESP-IDF v5.2.1. The ReFIZ build compiles with the fix.
+- On a real cluster: the same fix as 1.4.1, which cured the Mk2 cluster. 1.5.1 itself hasn't run on a cluster yet.
 
 ## 1.5.0
 
@@ -100,7 +146,7 @@ The Digifiz has no check engine light of its own. The cluster has always had a c
 
 ## 1.4.1
 
-Released December 31, 2026, for the 4 MB layout only. It is 1.4.0 with one fix, for owners on 1.4.0 whose settings go back after a key cycle. It comes after 1.5.0 but is not part of it: a new install should use 1.5.0. The files are in the `1.4.1/` folder on the `remote-release-files` branch, with the source as two patches, one against 1.4.0 and one against upstream v1.0.24. Installed on the 4 MB cluster it was made for on December 31, 2026, where it fixed the problem: settings now stay through a key cycle.
+Released December 31, 2026, for the 4 MB layout only. It is 1.4.0 with one fix, for owners on 1.4.0 whose settings go back after a key cycle. A new install should use 1.5.1, which has the same fix. The files are in the `1.4.1/` folder on the `remote-release-files` branch, with the source as two patches, one against 1.4.0 and one against upstream v1.0.24. Installed on the 4 MB cluster it was made for on December 31, 2026, where it fixed the problem: settings now stay through a key cycle.
 
 **Settings that stick**
 
@@ -112,7 +158,7 @@ Released December 31, 2026, for the 4 MB layout only. It is 1.4.0 with one fix, 
 - The cluster answers Save only after the write: `PARAMETER_SAVE_PARAMS`, or `PARAMETER_STORE_FAILED` when it couldn't store the settings. The Remote then says so and keeps "Unsaved changes".
 - The cluster no longer prints a line at start for every setting left at its default.
 
-Nothing else changes: same features and settings as 1.4.0. Settings that never saved on 1.4.0 need setting once more after the update. 1.5.0 keeps the same storage as 1.4.0, with more settings.
+Nothing else changes: same features and settings as 1.4.0. Settings that never saved on 1.4.0 need setting once more after the update. 1.5.1 brings the same fix to 1.5, with a storage readout.
 
 Tested: the new settings code on ESP-IDF's storage code in a 16 KB area filled like a cluster's (radio calibration, Wi-Fi with and without a home network, a cluster already stuck on 1.4.0), over 20 key cycles; reset to defaults; older firmware reading the new form; the Remote test suite and a new failed-save test.
 

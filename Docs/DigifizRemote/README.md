@@ -9,6 +9,6 @@
 | [Where the 4 MB space goes](flash-space-4mb.md) | What fills the 4 MB layout's 1 MB firmware slot, and what the cleanup in 1.2.9 removed to free 213.6 KB. |
 | [Firmware review and improvement map](firmware-review.md) | The review of the upstream source (commit 254e421) that the Remote firmware started from: how it works, bugs and risks, security, and the roadmap. |
 
-These guides were written as shared docs and copied here as Markdown, last updated for 1.5.0 on December 30, 2026. The diagrams are pictures in [images/](images/).
+These guides were written as shared docs and copied here as Markdown, last updated for 1.5.1 on December 31, 2026. The diagrams are pictures in [images/](images/).
 
 Firmware files are in the [GitHub releases](https://github.com/JasonProjects912/DigifizReplica/releases). The Remote's source is in [Remote/](../../Remote/).

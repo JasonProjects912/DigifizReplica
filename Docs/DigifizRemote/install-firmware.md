@@ -4,7 +4,7 @@ Dec 30, 2026 · Jason
 
 Digifiz Remote firmware makes Remote the cluster’s own page: join the cluster’s Wi-Fi, open 192.168.4.1, and Remote opens with no bookmark. It also adds a 12-hour clock, a logo light switch, six colour themes and a checked firmware install. You install it from an iPhone or Android phone in about five minutes, your settings and odometer carry over, and the original firmware goes back on the same way.
 
-**Status:** 1.5.0 is the latest release. It’s tested on a simulated cluster, and installed and working on a real Digifiz Next MK3 (4 MB layout) since December 30, 2026. Boost and the wideband haven’t been tried with anything wired yet. Install it on your own cluster before passing it on. If the new firmware fails to start five times in a row, the cluster goes back to its previous firmware by itself.
+**Status:** 1.5.1 is the latest release: 1.5.0 plus a fix for settings that went back after a key cycle on some clusters, and a storage readout. The same fix, shipped for 1.4.0 as 1.4.1, cured a Mk2 cluster on December 31, 2026. 1.5.1 itself is tested on simulated storage and a simulated cluster; 1.5.0 has run on a real Digifiz Next MK3 (4 MB layout) since December 30, 2026. Boost and the wideband haven’t been tried with anything wired yet. Install it on your own cluster before passing it on. If the new firmware fails to start five times in a row, the cluster goes back to its previous firmware by itself.
 
 It’s for the PHOL-LABS Digifiz Next cluster (ESP32-S3): Mk1, Mk2 and Mk3 boards, 4 MB and 8 MB layouts. The MFA, the open (password-free) Wi-Fi and every existing setting work as before.
 
@@ -20,6 +20,7 @@ It’s for the PHOL-LABS Digifiz Next cluster (ESP32-S3): Mk1, Mk2 and Mk3 board
 | Optional boost input: a boost gauge’s 0–5 V output through a 10k/15k divider on the ADC Exp. plug. Gives live boost, the peak and the rpm it happened at, an all-time peak, overboost count and time in boost (kept on the cluster through key-off), an MFA boost page after outside temperature (b7.45), a boost column in the drive log, and an overboost warning that switches the MFA to the boost page and flashes it in the MFA warning colour. The b can be turned off on the Boost card | Remote › Boost | Off: the cluster works as before. Once on: pin 2, AEM 0–15 psi calibration, warning above 10.0 psi |
 | Optional wideband input: a gaugeless wideband controller’s 0–5 V output through a 10k/15k divider on the ADC Exp. plug (pin 2 by default). Shows AFR with Miles on or lambda with Miles off on its own MFA page (14.70, L1.00), dashes while the sensor warms up or reports a fault. With boost on, a lean-under-boost warning switches the MFA to the wideband page and flashes it, ahead of overboost. The cluster keeps the leanest reading under boost (with the boost and rpm) and the warning count. AFR or lambda column in the drive log | Remote › Wideband | Off: the cluster works as before. Once on: pin 2, AEM X-Series calibration (0.5–4.5 V = 8.50–18.00 AFR), lean warning off until you set it, counting above 3.0 psi |
 | Outside temperature: pick the sensor (MK1/MK2 171 919 379 A, MK3 357 919 379 A, MK4 and later 1J0 919 379 A) and calibrate to a thermometer; a second calibration at least 10 °C (18 °F) apart also sets the beta. Shows the sensor’s resistance live (status v7) and what each sensor choice would read. Settings changed from the Remote now take effect at once instead of at the next key-on, and the outside temperature no longer starts from 0 °C at each key-on. The Command line gets buttons for About, sensor resistances and raw inputs | Remote › Outside temperature | Nothing changes until you pick a sensor or calibrate; the firmware default stays the MK1/MK2 sensor (500 Ω at 25 °C, beta 3600) |
+| Settings that stick (1.5.1): the cluster stores only the settings you changed from their defaults, and no longer keeps a second full copy of the defaults, so a save fits even on a cluster whose settings storage is nearly full. If a save still can’t be stored, Save to cluster says so instead of “Saved”. The Firmware card shows how full the settings storage is and whether the last save was stored | Remote › Firmware › Settings storage | Always on; settings you already saved carry over |
 | Check engine light (1.5.0): the cluster reads the ECU’s check engine wire (pin 20 of the Mk3 plug, pin 13 of the service connector on Mk1 and Mk2 boards) once the engine has run for a start delay, and shows Off, On or Flashing (a misfire) with a log of the last 16 changes. The logo can light amber as a check engine light | Remote › Check engine light; the logo switch is there and under Colour theme › Logo light | Read and logged as soon as it’s installed; start delay 5 s; logo switch off |
 | Fast log for tuning (1.5.0): the last 30 seconds of rpm, speed, boost, AFR and the check engine light at about 100 readings a second, with recordings, marks, pulls and an AFR map | Remote › Fast log | Off |
 | Laptop layout (1.5.0): on a wide window the cards are grouped by purpose, with links at the top and a live chart while recording | Open 192.168.4.1 on a laptop | — |
@@ -44,7 +45,7 @@ Colour themes and the Firmware card also work through the bookmark on the origin
 2. **Join the cluster.** Turn the ignition on, join the cluster’s Wi-Fi (usually Digifiz\_AP) and turn mobile data off.
 3. **Open Remote.** Open 192.168.4.1, wait for the green “Connected” dot, then tap the Digifiz Remote bookmark.
 4. **Check the layout.** Scroll to Firmware. It should say “Original firmware · 4 MB layout” (or 8 MB). That’s the file you need.
-5. **Choose the file.** Tap Choose firmware file and pick the file you downloaded. Remote checks it and shows, for example, “Digifiz firmware remote-1.5.0 … for the Digifiz Next with the 4 MB layout (0.87 MB)”. A red message means the file is wrong for this cluster and nothing has changed. Remote refuses a file built for a different cluster type, such as the ReFIZ, a file for the other layout, and the bootloader, partition table, ota\_data and .elf files that come in a release zip. The Remote firmware runs the same cluster-type check itself, so even an upload from the original page is refused.
+5. **Choose the file.** Tap Choose firmware file and pick the file you downloaded. Remote checks it and shows, for example, “Digifiz firmware remote-1.5.1 … for the Digifiz Next with the 4 MB layout (0.87 MB)”. A red message means the file is wrong for this cluster and nothing has changed. Remote refuses a file built for a different cluster type, such as the ReFIZ, a file for the other layout, and the bootloader, partition table, ota\_data and .elf files that come in a release zip. The Remote firmware runs the same cluster-type check itself, so even an upload from the original page is refused.
 6. **Install.** Tap Save backup (step 1) and let the phone save the file; keep it. Then tap Install (step 2) and confirm. The upload runs with a progress bar and takes under a minute. If the Wi-Fi drops for a moment, Remote tries again by itself.
 7. **Wait for the restart.** The cluster restarts and the page reconnects by itself, now showing the built-in Remote. If the phone dropped the cluster’s Wi-Fi, rejoin it and open 192.168.4.1.
 8. **Leave the ignition on for one more minute.** The new firmware confirms itself after 20 seconds of running with its web page up. Until then it counts starts toward the automatic fallback.
@@ -53,7 +54,7 @@ The original page’s own firmware upload works too, but it installs whatever fi
 
 ## After installing
 
-- **Check it.** Remote › Firmware should show remote-1.5.0 on either layout, “Digifiz Remote firmware” and your layout. More › What’s new lists what changed. Settings and the odometer carry over. If anything looks wrong, use Backup & restore › Restore from file with the backup from step 6.
+- **Check it.** Remote › Firmware should show remote-1.5.1 on either layout, “Digifiz Remote firmware” and your layout. More › What’s new lists what changed. Settings storage, just below, says how full the cluster’s settings storage is. Settings and the odometer carry over. If anything looks wrong, use Backup & restore › Restore from file with the backup from step 6.
 - **Add it to the Home Screen.** On an iPhone, in Safari tap Share › Add to Home Screen. On Android, in Chrome tap ⋮ › Add to Home screen. The “Digifiz” icon opens Remote full screen whenever the phone is on the cluster’s Wi-Fi.
 - **Try the new switches.** Clock › 12-hour clock, Colour theme (a preset, plus Logo light). With the key on and the engine off, the Check engine light card’s ECU wire tile should say Lit, which shows the cluster can see the check engine wire. Tap Save to cluster to keep them after the key is off.
 - **Turn on Wi-Fi auto off when setup is done.** Units & options › Wi-Fi auto off, then Save to cluster. The hotspot then turns off one minute after each start unless a phone has joined, and stays on while a phone is connected. To get back in later, turn the key off and on and join within a minute. To keep the hotspot on all the time again, switch it off.
@@ -89,39 +90,40 @@ You only need this if the cluster shows nothing and has no Wi-Fi. It needs a com
 
 ## For builders
 
-Both 1.5.0 files are [DigifizReplica](https://github.com/Sgw32/DigifizReplica) development commit 254e421 plus one patch, digifiz-remote-1.5.0-254e421.patch, built from the same source. They build with ESP-IDF v5.2.1, the same way the official releases do. (1.4.0 built its 4 MB file on the v1.0.24 release instead.)
+Both 1.5.1 files are [DigifizReplica](https://github.com/Sgw32/DigifizReplica) development commit 254e421 plus one patch, digifiz-remote-1.5.1-254e421.patch, built from the same source. They build with ESP-IDF v5.2.1, the same way the official releases do. (1.4.0 built its 4 MB file on the v1.0.24 release instead.)
 
-In this repository the patch is already applied: check out tag `remote-v1.5.0` (branch `main`) and run `git submodule update --init`, then start from the `cd ESP32/Digifiz` line. The tagged source names its version remote-1.5.0 by itself. The **deploy_remote_releases** workflow does the same build on GitHub.
+In this repository the patch is already applied: check out tag `remote-v1.5.1` (branch `main`) and run `git submodule update --init`, then start from the `cd ESP32/Digifiz` line. The tagged source names its version remote-1.5.1 by itself. The **deploy_remote_releases** workflow does the same build on GitHub.
 
 ```
 # Both layouts, on development commit 254e421
 git clone https://github.com/Sgw32/DigifizReplica && cd DigifizReplica
 git checkout 254e421 && git submodule update --init
-git apply digifiz-remote-1.5.0-254e421.patch
+git apply digifiz-remote-1.5.1-254e421.patch
 cd ESP32/Digifiz && cp main/setup_dr_next.h main/setup.h
-sed -i "s/BUILD_VERSION/remote-1.5.0/g" main/data/digifiz_ws_connect.html
-idf.py -DPROJECT_VER=remote-1.5.0 build                                          # 4 MB
-idf.py -B build8 -DDIGIFIZ_PARTITION_LAYOUT_MB=8 -DPROJECT_VER=remote-1.5.0 build  # 8 MB
+sed -i "s/BUILD_VERSION/remote-1.5.1/g" main/data/digifiz_ws_connect.html
+idf.py -DPROJECT_VER=remote-1.5.1 build                                          # 4 MB
+idf.py -B build8 -DDIGIFIZ_PARTITION_LAYOUT_MB=8 -DPROJECT_VER=remote-1.5.1 build  # 8 MB
 ```
 
 Don’t run `idf.py set-target`: it renames sdkconfig\_4mb and the build falls back to defaults. Builds also rewrite sdkconfig\_4mb and sdkconfig\_8mb with the full key list, so check those out again before committing.
 
 | File | Change |
 | --- | --- |
-| main/digifiz\_ws\_server.c | Remote at /, original page at /classic, /api/version, checked update handler, layout tag |
+| main/digifiz\_ws\_server.c | Remote at /, original page at /classic, /api/version (with the settings storage readout), checked update handler, layout tag |
 | main/ota\_guard.c, ota\_guard.h (new) | Start-up fallback: a build on trial counts starts and goes back to the previous firmware after 5 failed starts |
 | main/main.c | 12-hour clock, logo light, fallback hooks |
 | main/display\_next.c, display\_next.h | Blank leading hour digit in 12-hour mode, setLogoLight() |
 | main/remote\_params.h (new), params\_list.h | The Remote’s settings, in one block shared by every cluster type: 12-hour clock, logo light and logo as check engine light, boost, wideband, fast log, check engine start delay, economy, Remote as home page |
 | main/boost.c, wideband.c, fastlog.c, cel.c (new) | Boost and wideband inputs, the fast log, and the check engine light with its log |
 | main/adc.c, adc.h | Impossible temperatures count as faults; steady fault level |
-| main/protocol.c | Bounded command buffer (the original overflows on a command over 127 characters); remote\_status and the Remote’s commands |
+| main/protocol.c | Bounded command buffer (the original overflows on a command over 127 characters); remote\_status and the Remote’s commands; Save replies after the write; `storage` command |
+| main/params.c, params.h, components/xparam | Settings storage (1.5.1): only settings changed from their defaults are stored, defaults kept in RAM instead of a second NVS copy, checked writes that free room and retry, the odometer loaded before any start-up save |
 | main/data/remote.html (new), main/tools/gzip\_file.py (new), main/CMakeLists.txt | Remote page, embedded gzipped (17 KB) |
-| CMakeLists.txt | Version remote-1.5.0; layout settable with -DDIGIFIZ\_PARTITION\_LAYOUT\_MB |
+| CMakeLists.txt | Version remote-1.5.1; layout settable with -DDIGIFIZ\_PARTITION\_LAYOUT\_MB |
 
 How the update check tells layouts apart: both layouts write an 8 MB flash size into the image header, so the header can’t. Remote builds carry a DFZ-LAYOUT-4MB or DFZ-LAYOUT-8MB tag. Original builds count as 8 MB if they contain the 8 MB-only /oscilloscope\_dump page. The cluster’s own layout comes from its partition table: 1 MB app slots mean the 4 MB layout.
 
-The 4 MB layout uses ESP-IDF’s two-OTA table (factory, ota\_0 and ota\_1, 1 MB each). The 1.5.0 build is 914,688 bytes (0.87 MB) with Bluetooth off, which leaves about 131 KB for future additions.
+The 4 MB layout uses ESP-IDF’s two-OTA table (factory, ota\_0 and ota\_1, 1 MB each). The 1.5.1 build is 916,512 bytes (0.87 MB) with Bluetooth off, which leaves about 129 KB for future additions.
 
 What has been tested:
 
@@ -129,5 +131,6 @@ What has been tested:
 - **Command parser**, compiled from the real source and fuzzed 200,000 times under AddressSanitizer. The original overflows on the first long command; the fix doesn’t.
 - **Fallback** in seven scenarios, including a first install made by the original firmware and a build whose web page never starts.
 - **Layout check** on the real images, cut into random upload chunks.
+- **Settings storage** (1.5.1): the real settings code on ESP-IDF’s own storage code in a 16 KB area filled like a cluster’s, starting from a cluster already stuck on the old code, over 20 key cycles, under AddressSanitizer.
 
-On a real cluster: 1.4.0, then 1.5.0, on a Digifiz Next MK3 (4 MB). Not yet tested: the 8 MB layout, and boost or a wideband with anything wired.
+On a real cluster: 1.4.0, then 1.5.0, on a Digifiz Next MK3 (4 MB); the 1.5.1 settings fix as 1.4.1 on a Digifiz Next Mk2 (4 MB). Not yet tested: 1.5.1 itself, the 8 MB layout, and boost or a wideband with anything wired.

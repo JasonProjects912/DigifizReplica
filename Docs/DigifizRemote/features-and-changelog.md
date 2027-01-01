@@ -4,7 +4,7 @@ Dec 30, 2026 · Jason
 
 ## Firmware: changes from stock
 
-Remote firmware 1.5.0 is DigifizReplica commit 254e421 (both layouts) plus the changes below. It runs on every Digifiz Next: Mk1, Mk2 and Mk3 boards, 4 MB and 8 MB layouts. Settings and the odometer carry over from stock, and every new input or warning is off until you turn it on.
+Remote firmware 1.5.1 is DigifizReplica commit 254e421 (both layouts) plus the changes below. It runs on every Digifiz Next: Mk1, Mk2 and Mk3 boards, 4 MB and 8 MB layouts. Settings and the odometer carry over from stock, and every new input or warning is off until you turn it on.
 
 **Web page and installing**
 
@@ -81,14 +81,17 @@ The Remote is a phone control panel for the cluster. On stock firmware it runs a
 - Live view that copies the cluster’s exact digits, MFA flashing included, with lamps the cluster can’t report drawn as outlines.
 - Live outside temperature sensor resistance, and calibration that shows on the cluster at once.
 - Fast log (1.5.0): about 100 readings a second of rpm, speed, boost and AFR, with marks, numbered pulls, chip and notes in the file, and an AFR map. On a laptop: the cards grouped by purpose with links at the top, a live chart, and writing straight to a file.
+- Firmware card › Settings storage (1.5.1): how full the cluster’s settings storage is, whether the last save was stored, and how many settings are changed. Save to cluster says so when the cluster couldn’t store a save.
 - More › What’s new: the changes in this version.
 
 ## Change log
 
-All four published versions were built in December 2026. Each row lists everything added since the version before it.
+All six published versions were built in December 2026. Each row lists everything added since the version before it.
 
 | Version | What changed |
 | --- | --- |
+| 1.5.1 | Settings that stick: only settings changed from their defaults are stored, the stored copy of the defaults is gone, a save that runs out of room frees space and tries again, and the odometer loads before any start-up save. Save replies after the write and the Remote says when it failed. Settings storage readout on the Firmware card, in /api/version and in the `storage` command. Fixes settings going back at every key-on on clusters whose storage had filled up |
+| 1.4.1 | 1.4.0 with the 1.5.1 settings fix, for the 4 MB layout only |
 | 1.5.0 | Check engine light from the ECU’s wire, judged after a start delay: off, on or flashing, a log of changes kept with the key off, a card, a Live readings tile, log columns, and the logo as an optional check engine light. Optional fast log: about 100 readings a second of rpm, speed, boost and AFR kept in the cluster’s RAM. Recording with marks, numbered pulls, just-the-pulls saving, chip and notes in the file, oil and outside temperature columns, and an AFR map that leaves out decel fuel cut, with an AFR delay. Laptop layout grouped by purpose with a live chart and writing straight to a file. Boost gauges that read vacuum, and Zero from a fresh reading. Wideband read only with the engine running, with a no-signal status. Impossible temperatures count as faults, and faults must be steady before they show. Negative settings stored correctly. What’s new in the Remote. Remote as home page setting. Both layouts built on DigifizReplica 254e421, with logging at the error level |
 | 1.4.0 | Optional boost input: MFA boost page, peaks and stats kept through key-off, overboost warning that flashes the MFA, Boost card, drive-log column. Optional wideband input: MFA AFR or lambda page, warm-up and fault detection, lean-under-boost warning, leanest reading, Wideband card, drive-log column. Outside temperature card: sensor picker, live resistance, calibration to a thermometer, and the stock key-on bug fixed. Live view copies the cluster's exact digits. Settings from the Remote apply at once. Command line buttons. Decimal point fix |
 | 1.2.9 | Live readings with no-signal detection, peaks, drive log and the live view. Wiring check, display test, and a cluster-type and layout check on every install. Trip computer, fuel log with mpg and range, service reminders, speed warning, economy settings, beeper switch, overheat beep. Coolant and tach colour zones, curved cluster face in the Style builder, parked light show. Bluetooth turned off to free flash space. Fix for cards that stayed hidden |
