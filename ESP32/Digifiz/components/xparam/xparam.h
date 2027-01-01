@@ -225,6 +225,11 @@ static_assert(	sizeof(xparam_store_t)  == 16,
  */
 uint8_t* xparam_table_to_blob(xparam_table_t* table);
 
+/** @brief Key stored for @p param in a serialized image (crc of its field name). */
+uint32_t xparam_get_key(xparam_t* param);
+/** @brief Check value stored next to @p data in a serialized image. */
+uint32_t xparam_get_value_crc(uint32_t data);
+
 /*
  * Load table values from data blob.
  * Return 1 if table was found in blob, 0 if no table is found.

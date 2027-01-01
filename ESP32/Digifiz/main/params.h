@@ -52,11 +52,21 @@ void reinit_load_default_color_scheme();
  */
 void initEEPROM();
 
-// /**
-//  * @brief Save parameters e.g. while driving
-//  * 
-//  */
-void saveParameters();
+/**
+ * @brief Save parameters e.g. while driving.
+ *
+ * Only settings that differ from their defaults are stored, so the image stays
+ * small enough to rewrite inside the 16 KB NVS partition.
+ * @return ESP_OK when both the settings and the status were stored.
+ */
+esp_err_t saveParameters(void);
+
+/** @brief Last settings save since start: 0 none yet, 1 stored, 2 failed (storage readout). */
+int params_last_save(void);
+/** @brief Number of settings that differ from their defaults, i.e. what a save stores. */
+int params_changed(void);
+/** @brief Size in bytes of the settings image a save writes now. */
+size_t params_store_bytes(void);
 
 extern digifiz_pars_t digifiz_parameters;
 extern digifiz_stats_t digifiz_status;

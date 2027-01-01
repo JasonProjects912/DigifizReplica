@@ -43,7 +43,7 @@ function realEnv(opt) {
     fwInfo: function () {
       return fetch('/api/version', { cache: 'no-store' }).then(ok).then(function (r) { return r.json(); })
         // Remote builds before 1.2.3 don't report a display; they were only ever built for the Digifiz Next
-        .then(function (j) { return { version: j.version, layout: j.layout_mb, remote: true, display: String(j.display || 'NEXT').toUpperCase() }; })
+        .then(function (j) { return { version: j.version, layout: j.layout_mb, remote: true, display: String(j.display || 'NEXT').toUpperCase(), nvs: j.nvs || null }; })
         .catch(function () {
           var st = window.__drStock;
           // Original firmware: only the ReFIZ build has this read-only diagnostics page

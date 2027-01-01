@@ -1,6 +1,6 @@
 {
   "name": "digifiz-remote",
-  "version": "1.4.0",
+  "version": "1.5.1",
   "description": "Digifiz Remote: phone control panel for the Digifiz Next cluster (bookmarklet and built-in firmware page)",
   "scripts": {
     "build": "node build.js",

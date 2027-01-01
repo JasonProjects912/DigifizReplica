@@ -145,11 +145,9 @@ uint8_t xparam_table_from_blob(xparam_table_t* table, uint8_t* buf)
                     found = 1;
 				}
 			}
-			if(!found){
-                LOG("XPARAM load table:"
-                    "Missing data for parameter #%d %s."
-                    "Default value keept.\n", i, param->p_name);
-            }
+			// Not in the image: the default stays. Since Remote 1.4.1 the stored image only
+			// holds settings that differ from their defaults, so this is normal and not logged.
+			(void)found;
 		}
 		return 1;
 	}

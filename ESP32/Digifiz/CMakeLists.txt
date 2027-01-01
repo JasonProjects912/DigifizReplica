@@ -26,7 +26,7 @@ list(APPEND EXTRA_COMPONENT_DIRS ../components/nvs_wifi_connect/)
 list(APPEND EXTRA_COMPONENT_DIRS components/xparam/)
 
 if(NOT DEFINED PROJECT_VER)
-    set(PROJECT_VER "remote-1.5.0")
+    set(PROJECT_VER "remote-1.5.1")
 endif()
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(Digifiz)

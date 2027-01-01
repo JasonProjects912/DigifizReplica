@@ -133,6 +133,22 @@ static const ParameterMap parameter_map[] = {
     {"PARAMETER_SAVE_PARAMS", PARAMETER_SAVE_PARAMS},
 };
 
+// Settings storage (NVS) use, for owners and maintainers comparing clusters (1.5.1)
+static void printStorage()
+{
+  char buf[160];
+  nvs_stats_t ns = {0};
+  if (nvs_get_stats(NULL, &ns) == ESP_OK) {
+    snprintf(buf, sizeof(buf), "NVS entries: %u used, %u available, %u total (32 bytes each)\n",
+             (unsigned)ns.used_entries, (unsigned)ns.available_entries, (unsigned)ns.total_entries);
+    printLnCString(buf);
+  }
+  int ls = params_last_save();
+  snprintf(buf, sizeof(buf), "Settings image: %u bytes, %d changed from default. Last save: %s\n",
+           (unsigned)params_store_bytes(), params_changed(), ls == 1 ? "stored" : ls == 2 ? "FAILED" : "none since start");
+  printLnCString(buf);
+}
+
 static void printAbout()
 {
   printLnCString("Digifiz Replica by PHOL-LABS.\n");
@@ -395,7 +411,7 @@ static void printHelp()
     printLnCString("RTC OK\n");
   else
     printLnCString("RTC NOT OK\n");
-  printLnCString("Extra commands: adc 0, daily_raw 0, ntc_r 0, backup\n");
+  printLnCString("Extra commands: adc 0, daily_raw 0, ntc_r 0, backup, storage\n");
 }
 
 // Function to map parameter name to enum value
@@ -824,8 +840,11 @@ void processData(int parameter,long value)
     }
     else if (par==PARAMETER_SAVE_PARAMS)
     {
-      printLnCString("PARAMETER_SAVE_PARAMS\n");
-      saveParameters();
+      // Reply only after the write, so the Remote knows whether it stuck (Remote 1.4.1)
+      if (saveParameters() == ESP_OK)
+        printLnCString("PARAMETER_SAVE_PARAMS\n");
+      else
+        printLnCString("PARAMETER_STORE_FAILED\n");
     }
     else
     {
@@ -1209,7 +1228,11 @@ void protocolParse(char* buf, uint8_t len)
                 }
                 else if (strcmp(cmd_buffer_par,"save")==0)
                 {
-                    saveParameters();
+                    printLnCString(saveParameters() == ESP_OK ? "Settings stored.\n" : "Settings NOT stored: storage full or failing.\n");
+                }
+                else if (strcmp(cmd_buffer_par,"storage")==0)
+                {
+                    printStorage();
                 }
                 else if (strcmp(cmd_buffer_par,"backup")==0)
                 {
