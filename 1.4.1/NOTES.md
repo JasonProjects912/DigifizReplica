@@ -1,4 +1,4 @@
-Digifiz Remote 1.4.1 for the **4 MB layout**, on upstream release v1.0.24. It is 1.4.0 with one fix: settings that stick. Built December 31, 2026. For anyone on 1.4.0 whose settings go back after a key cycle. A new install should use 1.5.0.
+Digifiz Remote 1.4.1 for the **4 MB layout**, on upstream release v1.0.24. It is 1.4.0 with one fix: settings that stick. Built December 31, 2026. For anyone on 1.4.0 whose settings go back after a key cycle. A new install should use 1.5.1, which has the same fix.
 
 **The problem it fixes**
 
