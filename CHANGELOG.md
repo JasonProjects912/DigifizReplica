@@ -58,6 +58,7 @@ The bug is in the storage design that every version so far shares with upstream 
 - Settings that were stored, the odometer and the colours carry over from every earlier version. Settings that never stored, because of this bug, need setting once more.
 - Going back to an earlier version keeps the settings, which it reads from the compact image. That version then writes its full copies again, with the old problem.
 - No new settings, and `remote_status` stays v8.
+- Because unchanged settings are no longer stored, a setting whose default changes in a later firmware follows the new default, unless the owner had changed it.
 
 **Tested**
 
