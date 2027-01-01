@@ -1,6 +1,6 @@
 # Digifiz Remote change log
 
-Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. Four versions are published: 1.0, 1.2.9, 1.4.0 and 1.5.0, the latest. All were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
+Digifiz Remote is a phone control panel for the Digifiz Next cluster, plus a firmware build that has it built in. Five versions are published: 1.0, 1.2.9, 1.4.0, 1.4.1 (a fix for 1.4.0, 4 MB layout only) and 1.5.0, the latest. All were built in December 2026, on top of [Sgw32/DigifizReplica](https://github.com/Sgw32/DigifizReplica).
 
 Settings and the odometer carry over from stock firmware. Every new input, warning and display option is off until you turn it on.
 
@@ -9,6 +9,7 @@ Settings and the odometer carry over from stock firmware. Every new input, warni
 | Version | Layout | Git tag | Branch | Built on | Release files |
 | --- | --- | --- | --- | --- | --- |
 | 1.5.0 | 4 MB and 8 MB | `remote-v1.5.0`, `remote-v1.5.0-8mb` (one commit) | `main` | DigifizReplica 254e421 | Yes |
+| 1.4.1 | 4 MB | None | None (patches in its release folder) | DigifizReplica v1.0.24 | Yes |
 | 1.4.0 | 4 MB | `remote-v1.4.0` | `remote-v1.0.24` | DigifizReplica v1.0.24 | Yes |
 | 1.4.0 | 8 MB | `remote-v1.4.0-8mb` | `main` | DigifizReplica 254e421 | Yes |
 | 1.2.9 | 4 MB | `remote-v1.2.9` | `remote-v1.0.24` | DigifizReplica v1.0.24 | Yes |
@@ -96,6 +97,24 @@ The Digifiz has no check engine light of its own. The cluster has always had a c
 
 - The check engine light, the fast log with what's in the file, vacuum gauges and the wideband's statuses.
 - How to leave mobile data on with an iPhone: a one-time setting on the phone, Configure IP › Manual with no router. Nothing changes on the cluster.
+
+## 1.4.1
+
+Released December 31, 2026, for the 4 MB layout only. It is 1.4.0 with one fix, for owners on 1.4.0 whose settings go back after a key cycle. It comes after 1.5.0 but is not part of it: a new install should use 1.5.0. The files are in the `1.4.1/` folder on the `remote-release-files` branch, with the source as two patches, one against 1.4.0 and one against upstream v1.0.24. Built, not yet run on a cluster.
+
+**Settings that stick**
+
+- The problem: on some clusters every setting saved from the Remote (colours, the 12-hour clock, units) went back to the old values at the next key-on, while the odometer stayed. Settings share a 16 KB storage area with the cluster's Wi-Fi and radio calibration data. 1.4.0 kept two full copies of every setting there, 2.7 KB each, and a save needs room for a third while it writes. On a full area the save failed silently, and the Remote still said "Saved to cluster".
+- Only settings changed from their defaults are stored, in the same format, so a few hundred bytes instead of 2.7 KB. Older firmware still reads it and keeps defaults for the rest.
+- The stored copy of the defaults is removed at the first start; the defaults come from the firmware itself. Old settings are stored again in the small form once.
+- If a save still runs out of room, the cluster frees the old copies and tries again.
+- The odometer is read before any start-up save, so it can't be written over with zeros.
+- The cluster answers Save only after the write: `PARAMETER_SAVE_PARAMS`, or `PARAMETER_STORE_FAILED` when it couldn't store the settings. The Remote then says so and keeps "Unsaved changes".
+- The cluster no longer prints a line at start for every setting left at its default.
+
+Nothing else changes: same features and settings as 1.4.0. Settings that never saved on 1.4.0 need setting once more after the update. 1.5.0 keeps the same storage as 1.4.0, with more settings.
+
+Tested: the new settings code on ESP-IDF's storage code in a 16 KB area filled like a cluster's (radio calibration, Wi-Fi with and without a home network, a cluster already stuck on 1.4.0), over 20 key cycles; reset to defaults; older firmware reading the new form; the Remote test suite and a new failed-save test.
 
 ## 1.4.0
 
